@@ -4,10 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Grupo;
 use App\Models\Institucion;
-use App\Models\Solicitud;
-use App\Models\Auditoria;
 
 class Usuario extends Model
 {
@@ -20,17 +17,8 @@ class Usuario extends Model
         "email",
         "contrasena",
         "nombre",
-        "admin",
-        "mantenimiento",
-        "encargado",
-        "normal",
-        "id_grupo",
         "id_institucion"
     ];
-
-    public function grupo(){
-        return $this->belongsTo(Grupo::class, 'id_grupo');
-    }
 
     public function institucion(){
         return $this->belongsTo(Institucion::class, 'iD_institucion');
@@ -38,5 +26,9 @@ class Usuario extends Model
 
     public function solicitudEliminada(){
         return $this->hasMany(SolicitudEliminada::class, "id_usuario");
+    }
+
+    public function grupoUsuario(){
+        return $this->hasMany(GrupoUsuario::class, "id_usuario");
     }
 }

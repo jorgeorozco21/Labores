@@ -14,7 +14,6 @@ class Grupo extends Model
 
     protected $fillable = [
         "nombre",
-        "tipo_grupo",
         "id_institucion"
     ];
 
@@ -24,5 +23,17 @@ class Grupo extends Model
 
     public function grupoLaboratorio(){
         return $this->hasMany(GrupoLaboratorio::class, 'id_grupo');
+    }
+
+    public function jerarquia(){
+        return $this->hasMany(Jerarquia::class, 'id_grupo');
+    }
+
+    public function grupoUsuario(){
+        return $this->hasMany(GrupoUsuario::class, 'id_grupo');
+    }
+
+    public function grupoAccesos(){
+        return $this->hasMany(GrupoAccesos::class, 'id_grupo');
     }
 }

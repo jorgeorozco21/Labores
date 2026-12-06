@@ -45,4 +45,9 @@ class Institucion extends Model
     public function instituciones(){
         return $this->belongsTo(Institucion::class, 'id_servicio');
     }
+
+    public function grupoAccesos()
+    {
+        return $this->hasMany(AccesoOperaciones::class, 'id_institucion');
+    }
 }

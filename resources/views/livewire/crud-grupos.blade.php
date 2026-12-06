@@ -42,7 +42,7 @@
             @include('admin.filtro-grupos')
 
             <!-- Tabla Grupos -->
-            @include('admin.tabla-grupos', ['grupos' => $grupos, 'modalLaboratorios' => $modalLaboratorios])
+            @include('admin.tabla-grupos', ['grupos' => $grupos, 'modalLaboratorios' => $modalLaboratorios, 'modalAccesos' => $modalAccesos])
         </div>
 
         @include('admin.opciones-borrado')

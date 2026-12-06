@@ -11,6 +11,9 @@ use App\Exports\InformacionGruposExport;
 use Maatwebsite\Excel\Facades\Excel;
 
 use App\Livewire\Traits\HasBorradoMasivo;
+use App\Models\AccesoOperaciones;
+use App\Models\GrupoAccesos;
+use Illuminate\Validation\Rule;
 
 class CrudGrupos extends Component
 {
@@ -19,10 +22,15 @@ class CrudGrupos extends Component
     // Globales
     public $admin;
     public $laboratorios;
+    public $accesosAsignados;
+    public $gruposUsuarioIds = [];
+    public $gruposPermitidosIds = [];
+    public $esAdmin = false;
     public $buscador = '';
     public $filtro = '';
     public $laboratoriosSeleccionados = [];
-    
+    public $accesosSeleccionados = [];
+
     // Modal formulario
     public $modalFormulario = false;
     public $esEditar = false;
@@ -30,65 +38,94 @@ class CrudGrupos extends Component
     // Modal laboratorios
     public $modalLaboratorios = false;
     public $laboratoriosMostrar;
-    
+
+    // Modal Accesos
+    public $modalAccesos = false;
+    public $accesosMostrar;
+
     // Campos formulario
     public $idGrupo;
     public $nombre;
-    public $tipoGrupo;
-    public $selectLaboratorio = ''; 
+    public $selectLaboratorio = '';
+    public $selectAcceso = '';
 
     public function mount()
     {
-        $this->admin = 
+        $idUsuario = session('id_usuario');
+
+        $this->admin =
             DB::table('usuarios as u')
             ->select(
+                'u.id',
                 'u.nombre_usuario',
-                'u.email'
+                'u.email',
+                'u.id_institucion'
             )
-            ->where('u.id','=',session('id_usuario'))
-            ->first()
+            ->where('u.id', '=', $idUsuario)
+            ->first();
+
+        $this->gruposUsuarioIds =
+            DB::table('grupo_usuarios')
+            ->where('id_usuario', '=', $idUsuario)
+            ->pluck('id_grupo')
+            ->toArray()
         ;
 
-        $this->laboratorios = 
-            DB::table("laboratorios as l")
+        $this->gruposPermitidosIds = $this->obtenerGruposDescendientes($this->gruposUsuarioIds);
+
+        $this->esAdmin = (session("admin")) ? true : false;
+
+        $this->laboratorios =
+            DB::table('laboratorios as l')
             ->select(
-                "l.id",
-                "l.nombre"
+                'l.id',
+                'l.nombre'
             )
-            ->where("l.id_institucion","=",session("id_institucion"))
+            ->where('l.id_institucion', '=', session('id_institucion'))
             ->orderBy('l.tipo', 'asc')
             ->orderBy('l.nombre', 'asc')
             ->get()
         ;
+
+        $this->accesosAsignados = 
+            DB::table('accesos_operaciones as ao')
+            ->select(
+                'ao.id', 
+                'ao.nombre', 
+                'ao.descripcion'
+            )
+            ->where('ao.id_institucion', '=', session('id_institucion'))
+            ->orderBy('ao.nombre', 'asc')
+            ->get()
+        ;
+
+        $this->cargarGruposDescendientes();
     }
 
     public function render()
     {
-        $grupos = 
+        $query =
             DB::table("grupos as g")
             ->select(
                 "g.id",
-                "g.nombre",
-                "g.tipo_grupo"
+                "g.nombre"
             )
             ->where("g.id_institucion","=",session("id_institucion"))
             ->when($this->buscador, function ($query){
-                $palabras = array_filter(explode(' ',trim($this->buscador)));
+                $palabras = array_filter(explode(' ', trim($this->buscador)));
 
                 $query->where(function ($queryBuscador) use ($palabras){
-                    foreach ($palabras as $palabra) {
+                    foreach ($palabras as $palabra){
                         $queryBuscador->orWhere('g.nombre','ilike','%'.$palabra.'%');
                     }
                 });
-            })
-            ->when($this->filtro && $this->filtro !== 'Sin Filtro', function($query) {
-                $query->where('g.tipo_grupo','=',$this->filtro);
-            })
-            ->orderBy('g.tipo_grupo','asc')
-            ->orderBy('g.nombre','asc')
-            ->paginate(40)
-            ->withQueryString();
-        ;
+            });
+
+        if (!$this->esAdmin){
+            $query->whereIn('g.id', $this->gruposPermitidosIds);
+        }
+
+        $grupos = $query->orderBy('g.nombre', 'asc')->paginate(40)->withQueryString();
 
         return view('livewire.crud-grupos', [
             'grupos' => $grupos
@@ -100,7 +137,7 @@ class CrudGrupos extends Component
     {
         return [
             'nombre' => 'required|string|max:255',
-            'tipoGrupo' => 'required|in:principal,secundario',
+            'accesosSeleccionados' => 'required|array|min:1',
             'laboratoriosSeleccionados' => 'required|array|min:1'
         ];
     }
@@ -111,10 +148,10 @@ class CrudGrupos extends Component
             "nombre.required" => "El Nombre es obligatorio.",
             "nombre.string" => "El Nombre debe ser un texto válido.",
             "nombre.max" => "El Nombre no puede exceder los 255 caracteres.",
-            "tipoGrupo.required" => "El Tipo de Grupo es obligatorio.",
-            "tipoGrupo.in" => "El Tipo de Grupo seleccionado no es válido.",
             "laboratoriosSeleccionados.required" => "Debes seleccionar al menos un laboratorio.",
             "laboratoriosSeleccionados.min" => "Debes seleccionar al menos un laboratorio.",
+            "accesosSeleccionados.required" => "Debes seleccionar al menos un grupo de accesos.",
+            "accesosSeleccionados.min" => "Debes seleccionar al menos un grupo de accesos.",
         ];
     }
 
@@ -135,11 +172,35 @@ class CrudGrupos extends Component
         $this->modalLaboratorios = true;
     }
 
+    // Mostrar Accesos
+    public function mostrarAccesos($id)
+    {
+        $this->accesosMostrar =
+            DB::table("grupo_accesos as ga")
+            ->join("accesos_operaciones as ao","ao.id","=","ga.id_acceso")
+            ->select(
+                "ao.nombre",
+                "ao.descripcion"
+            )
+            ->where("ga.id_grupo","=",$id)
+            ->get()
+        ;
+
+        $this->modalAccesos = true;
+    }
+
     public function cerrarModalLaboratorios()
     {
         $this->modalLaboratorios = false;
 
         $this->laboratoriosMostrar = [];
+    }
+
+    public function cerrarModalAccesos()
+    {
+        $this->modalAccesos = false;
+
+        $this->accesosMostrar = [];
     }
 
     // Abrir modal de crear
@@ -159,7 +220,7 @@ class CrudGrupos extends Component
 
         $this->idGrupo = $id;
         $this->nombre = $grupo->nombre;
-        $this->tipoGrupo = $grupo->tipo_grupo;
+        $this->selectAcceso = $grupo->id_accesos;
         
         $grupoLaboratorios =
             DB::table("grupo_laboratorios as lg")
@@ -174,6 +235,20 @@ class CrudGrupos extends Component
 
         foreach ($grupoLaboratorios as $laboratorio){
             $this->laboratoriosSeleccionados[] = ['id' => $laboratorio->id_laboratorio, 'nombre' => $laboratorio->nombre];
+        }
+
+        $grupoAccesos =
+            DB::table("grupo_accesos as ga")
+            ->join('accesos_operaciones as ao','ao.id','=','ga.id_acceso')
+            ->select(
+                'ga.id_acceso',
+                'ao.nombre'
+            )
+            ->where('ga.id_grupo', '=', $this->idGrupo)
+            ->get();
+
+        foreach ($grupoAccesos as $acceso){
+            $this->accesosSeleccionados[] = ['id' => $acceso->id_acceso, 'nombre' => $acceso->nombre];
         }
 
         $this->modalFormulario = true; 
@@ -191,23 +266,35 @@ class CrudGrupos extends Component
             ],
             [
                 'nombre' => $this->nombre,
-                'tipo_grupo' => $this->tipoGrupo,
                 'id_institucion' => session('id_institucion')
             ]
         );
 
         $idsSeleccionados = array_column($this->laboratoriosSeleccionados, 'id');
+        $idsAccesosSeleccionados = array_column($this->accesosSeleccionados, 'id');
 
         if (!$esNuevo){
             $laboratoriosBD = GrupoLaboratorio::where('id_grupo', $grupo->id)->pluck('id_laboratorio')->toArray();
 
-            foreach ($laboratoriosBD as $idLabBD) {
+            foreach ($laboratoriosBD as $idLabBD){
                 $indice = array_search($idLabBD, $idsSeleccionados);
 
-                if ($indice !== false) {
+                if ($indice !== false){
                     unset($idsSeleccionados[$indice]);
-                } else {
+                }else{
                     GrupoLaboratorio::where('id_grupo', $grupo->id)->where('id_laboratorio', $idLabBD)->delete();
+                }
+            }
+
+            $accesosBD = GrupoAccesos::where('id_grupo', $grupo->id)->pluck('id_laboratorio')->toArray();
+
+            foreach ($accesosBD as $idAcceBD){
+                $indice = array_search($idAcceBD, $idsAccesosSeleccionados);
+
+                if ($indice !== false){
+                    unset($idsAccesosSeleccionados[$indice]);
+                }else{
+                    GrupoAccesos::where('id_grupo', $grupo->id)->where('id_acceso', $idAcceBD);
                 }
             }
         }
@@ -219,8 +306,16 @@ class CrudGrupos extends Component
             ]);
         }
 
+        foreach ($idsAccesosSeleccionados as $acceso){
+            GrupoAccesos::create([
+                'id_grupo' => $grupo->id,
+                'id_acceso' => $acceso
+            ]);
+        }
+
         session()->flash('success', $esNuevo ? 'Grupo creado correctamente' : 'Grupo actualizado correctamente');
 
+        $this->limpiarCampos();
         $this->cerrarModal();
     }
 
@@ -240,7 +335,34 @@ class CrudGrupos extends Component
             $laboratorio = Laboratorio::where('id',$this->selectLaboratorio)->first();
 
             if ($laboratorio){
-                $this->laboratoriosSeleccionados[] = ['nombre' => $laboratorio->nombre, 'id' => $laboratorio->id];
+                $this->laboratoriosSeleccionados[] = [
+                    'nombre' => $laboratorio->nombre, 
+                    'id' => $laboratorio->id
+                ];
+            }
+        }
+    }
+
+    public function agregarAcceso()
+    {
+        if ($this->selectAcceso == '') return;
+
+        $band = true;
+        foreach ($this->accesosSeleccionados as $indice => $acceso){
+            if ($acceso['id'] == $this->selectAcceso){
+                $band = false;
+                break;
+            }
+        }
+        
+        if ($band){
+            $acceso = AccesoOperaciones::where('id',$this->selectAcceso)->first();
+
+            if ($acceso){
+                $this->accesosSeleccionados[] = [
+                    'nombre' => $acceso->nombre, 
+                    'id' => $acceso->id
+                ];
             }
         }
     }
@@ -257,12 +379,24 @@ class CrudGrupos extends Component
         $this->laboratoriosSeleccionados = array_values($this->laboratoriosSeleccionados);
     }
 
+    public function eliminarAcceso($id)
+    {
+        foreach ($this->accesosSeleccionados as $indice => $acceso){
+            if ($acceso['id'] == $id){
+                unset($this->accesosSeleccionados[$indice]);
+                break;
+            }
+        }
+
+        $this->accesosSeleccionados = array_values($this->accesosSeleccionados);
+    }
+
     // Limpiar campos de formulario
     public function limpiarCampos()
     {
         $this->nombre = '';
-        $this->tipoGrupo = '';
         $this->selectLaboratorio = '';
+        $this->selectAcceso = '';
         $this->laboratoriosSeleccionados = [];
     }
 
@@ -289,7 +423,6 @@ class CrudGrupos extends Component
             ->select(
                 "g.id",
                 "g.nombre",
-                "g.tipo_grupo"
             )
             ->where("g.id_institucion","=",session("id_institucion"))
             ->when($this->buscador, function ($query){
@@ -300,9 +433,6 @@ class CrudGrupos extends Component
                         $queryBuscador->orWhere('g.nombre','ilike','%'.$palabra.'%');
                     }
                 });
-            })
-            ->when($this->filtro && $this->filtro !== 'Sin Filtro', function($query) {
-                $query->where('g.tipo_grupo','=',$this->filtro);
             })
             ->pluck('g.id')
             ->map(fn($id) => (string) $id) 
@@ -328,5 +458,62 @@ class CrudGrupos extends Component
     public function exportarGrupos()
     {
         return Excel::download(new InformacionGruposExport(session('id_institucion')), 'informacion_grupos.xlsx');
+    }
+
+    private function obtenerGruposDescendientes(array $gruposRaiz): array
+    {
+        if (empty($gruposRaiz)){
+            return [];
+        }
+
+        $todos = $gruposRaiz;
+        $frontera = $gruposRaiz;
+
+        while (!empty($frontera)){
+            $jerarquiasPadre =
+                DB::table('jerarquia')
+                ->whereIn('id_grupo', $frontera)
+                ->pluck('id')
+                ->toArray()
+            ;
+
+            if (empty($jerarquiasPadre)){
+                break;
+            }
+
+            $hijos =
+                DB::table('jerarquia')
+                ->whereIn('id_jerarquia_padre', $jerarquiasPadre)
+                ->pluck('id_grupo')
+                ->filter()
+                ->unique()
+                ->diff($todos)
+                ->values()
+                ->toArray()
+            ;
+
+            $todos = array_merge($todos, $hijos);
+            $frontera = $hijos;
+        }
+
+        return array_values(array_unique($todos));
+    }
+
+    private function cargarGruposDescendientes(): void
+    {
+        $idGrupoUsuario = $this->admin->id_grupo ?? null;
+
+        if (!$idGrupoUsuario){
+            $this->gruposDescendientesIds = [];
+            return;
+        }
+
+        $jerarquiaUsuario = 
+            DB::table('jerarquia')
+            ->where('id_grupo', '=', $idGrupoUsuario)
+            ->first()
+        ;
+
+        $this->gruposDescendientesIds = $this->obtenerGruposDescendientes($jerarquiaUsuario?->id);
     }
 }

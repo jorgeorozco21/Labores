@@ -14,8 +14,7 @@ return new class extends Migration
         Schema::create('grupos', function (Blueprint $table) {
             $table->id();
             $table->string("nombre");
-            $table->string("tipo_grupo");
-            $table->unsignedBigInteger("id_institucion");
+            $table->unsignedBigInteger("id_institucion")->nullable();
             $table->timestamps();
 
             $table->foreign("id_institucion")->references("id")->on("instituciones")->onDelete("cascade")->onUpdate("cascade");

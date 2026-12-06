@@ -65,7 +65,7 @@ class CargaUsuariosController extends Controller
             ->pluck('id', 'clave_grupo') 
             ->toArray();
 
-        // 3. OPTIMIZACIÓN CRÍTICA: Guardar registros en memoria temporal usando Hash Maps (Llaves) en lugar de in_array
+        // 3. Guardar registros en memoria temporal usando Hash Maps (Llaves) en lugar de in_array
         $usuariosEnArchivo = [];
         $correosEnArchivo = [];
 

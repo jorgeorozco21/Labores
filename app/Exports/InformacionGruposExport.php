@@ -10,12 +10,14 @@ use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Events\AfterSheet;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 
 class InformacionGruposExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSize, WithEvents, WithChunkReading
 {
     protected $idInstitucion;
 
-    protected $mensajesModales = [];
+    protected $mensajesLaboratorios = [];
+    protected $mensajesAccesos = [];
 
     // Recibimos el ID de la institución por el constructor para evitar usar session() directo aquí
     public function __construct($idInstitucion)
@@ -36,14 +38,15 @@ class InformacionGruposExport implements FromQuery, WithHeadings, WithMapping, S
         return DB::table('grupos as g')
             ->leftJoin('grupo_laboratorios as gl','gl.id_grupo','=','g.id')
             ->leftJoin('laboratorios as l','l.id','=','gl.id_laboratorio')
+            ->leftJoin('grupo_accesos as ga','ga.id_grupo','=','g.id')
+            ->leftJoin('accesos_operaciones as ao','ao.id','=','ga.id_acceso')
             ->select(
                 'g.nombre',
-                'g.tipo_grupo',
-                DB::raw("STRING_AGG(l.nombre::text, '\n- ') as lista_laboratorios")
+                DB::raw("STRING_AGG(l.nombre::text, '\n- ') as lista_laboratorios"),
+                DB::raw("STRING_AGG(ao.nombre::text, '\n- ') as lista_accesos")
             )
             ->where('g.id_institucion', '=', $this->idInstitucion)
-            ->groupBy('g.id', 'g.nombre', 'g.tipo_grupo')
-            ->orderBy('g.tipo_grupo','asc')
+            ->groupBy('g.id', 'g.nombre')
             ->orderBy('g.nombre','asc')
         ;
     }
@@ -55,8 +58,8 @@ class InformacionGruposExport implements FromQuery, WithHeadings, WithMapping, S
     {
         return [
             'Nombre del Grupo',
-            'Tipo Grupo',
-            'Laboratorios'
+            'Laboratorios',
+            'Accesos Asignados'
         ];
     }
 
@@ -66,40 +69,55 @@ class InformacionGruposExport implements FromQuery, WithHeadings, WithMapping, S
     */
     public function map($grupo): array
     {
-        $numeroFilaActual = count($this->mensajesModales) + 2;
+        $numeroFilaActual = count($this->mensajesLaboratorios) + 2;
 
         $laboratorios = $grupo->lista_laboratorios ? "- " . $grupo->lista_laboratorios : 'Ninguno asignado';
-        
-        $this->mensajesModales[$numeroFilaActual] = "Laboratorios asignados a este grupo:\n" . $laboratorios;
+        $accesos = $grupo->lista_accesos ? "- " . $grupo->lista_accesos : 'Ninguno asignado';
+
+        $this->mensajesLaboratorios[$numeroFilaActual] = "Laboratorios asignados a este grupo:\n" . $laboratorios;
+        $this->mensajesAccesos[$numeroFilaActual] = "Accesos asignados a este grupo:\n" . $accesos;
 
         return [
             $grupo->nombre,
-            $grupo->tipo_grupo,
-            'Ver laboratorios'
+            'Ver laboratorios',
+            'Ver accesos'
         ];
     }
 
     public function registerEvents(): array
     {
         return [
-            AfterSheet::class => function(AfterSheet $event) {
+            AfterSheet::class => function (AfterSheet $event){
                 $sheet = $event->sheet->getDelegate();
-                $highestRow = $sheet->getHighestRow(); 
-                
-                for ($row=2;$row<=$highestRow;$row++) {
-                    $cellCoordinate = 'C' . $row; 
-                    
-                    $sheet->getStyle($cellCoordinate)->getFont()->getColor()->setARGB('FF7B1FA3');
+                $highestRow = $sheet->getHighestRow();
 
-                    $validation = $sheet->getCell($cellCoordinate)->getDataValidation();
-                    $validation->setType(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::TYPE_NONE);
-                    $validation->setShowInputMessage(true);
-                    
-                    $validation->setPromptTitle('Laboratorios con acceso');
-                    $textoModal = $this->mensajesModales[$row] ?? 'No hay información disponible.';
-                    $validation->setPrompt($textoModal);
+                for ($row = 2;$row<=$highestRow;$row++){
+                    $this->aplicarMensajeCelda(
+                        $sheet,
+                        'B'.$row,
+                        'Laboratorios con acceso',
+                        $this->mensajesLaboratorios[$row] ?? 'No hay información disponible.'
+                    );
+
+                    $this->aplicarMensajeCelda(
+                        $sheet,
+                        'C'.$row,
+                        'Accesos asignados',
+                        $this->mensajesAccesos[$row] ?? 'No hay información disponible.'
+                    );
                 }
             },
         ];
+    }
+
+    private function aplicarMensajeCelda($sheet, string $coordenada, string $titulo, string $mensaje): void
+    {
+        $sheet->getStyle($coordenada)->getFont()->getColor()->setARGB('FF7B1FA3');
+
+        $validation = $sheet->getCell($coordenada)->getDataValidation();
+        $validation->setType(DataValidation::TYPE_NONE);
+        $validation->setShowInputMessage(true);
+        $validation->setPromptTitle($titulo);
+        $validation->setPrompt(mb_substr($mensaje, 0, 255));
     }
 }

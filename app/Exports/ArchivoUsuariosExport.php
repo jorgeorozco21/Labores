@@ -22,15 +22,25 @@ class ArchivoUsuariosExport implements WithMultipleSheets, WithEvents
     {
         return [
             BeforeWriting::class => function (BeforeWriting $event) {
-
                 $spreadsheet = $event->writer->getDelegate();
-
                 $grupos = $spreadsheet->getSheetByName('Grupos');
 
-                if ($grupos) {
-                    $grupos->setSheetState(Worksheet::SHEETSTATE_VERYHIDDEN);
+                if ($grupos){
+                    $grupos->setSheetState(Worksheet::SHEETSTATE_VISIBLE);
+
+                    $protection = $grupos->getProtection();
+                    $protection->setSheet(true);
+                    $protection->setInsertRows(false);
+                    $protection->setInsertColumns(false);
+                    $protection->setDeleteRows(false);
+                    $protection->setDeleteColumns(false);
+                    $protection->setSort(false);
+                    $protection->setAutoFilter(false);
+                    $protection->setFormatCells(false);
+                    $protection->setFormatColumns(false);
+                    $protection->setFormatRows(false);
                 }
-            }
+            },
         ];
     }
 }

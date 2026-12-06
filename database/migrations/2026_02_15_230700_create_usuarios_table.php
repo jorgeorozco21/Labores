@@ -17,15 +17,9 @@ return new class extends Migration
             $table->string("email");
             $table->string("contrasena");
             $table->string("nombre");
-            $table->string("admin")->nullable();
-            $table->string("mantenimiento");
-            $table->string("encargado");
-            $table->string("normal");
-            $table->unsignedBigInteger("id_grupo")->nullable();
             $table->unsignedBigInteger("id_institucion")->nullable();
             $table->timestamps();
-
-            $table->foreign("id_grupo")->references("id")->on("grupos");
+            
             $table->foreign("id_institucion")->references("id")->on("instituciones")->onDelete("cascade")->onUpdate("cascade");
         });
     }

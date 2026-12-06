@@ -27,10 +27,6 @@ class LoginController extends Controller
                 "u.contrasena",
                 "u.nombre",
                 "u.email",
-                "u.admin",
-                "u.mantenimiento",
-                "u.encargado",
-                "u.normal",
                 "u.id_institucion"
             )
             ->where("u.nombre_usuario","=",$request->nombre_usuario)
@@ -96,16 +92,31 @@ class LoginController extends Controller
             "id_institucion" => $usuario->id_institucion
         ]);
 
-        if ($usuario->admin == "1") {
-            session(["tipo" => "admin"]);
+        $grupos =
+            DB::table("grupo_usuarios as gu")
+            ->join("grupos as g","g.id","=","gu.id_grupo")
+            ->select(
+                "g.nombre",
+                "g.id_institucion"   
+            )
+            ->where("gu.id_usuario","=",$usuario->id)
+            ->get()
+        ;
+
+        $grupoAdmin = $grupos->first(function ($grupo){
+            return $grupo->nombre === 'Admin' && is_null($grupo->id_institucion);
+        });
+
+        if (!is_null($grupoAdmin)){
+            session(["admin" => true]);
             return redirect('/admin');
+        }else{
+            if ($usuario->normal == "1") session(["normal" => true]);
+            if ($usuario->encargado == "1") session(["encargado" => true]);
+            if ($usuario->mantenimiento == "1") session(["mantenimiento" => true]);
+            
+            return redirect('/seleccionar-tipo-usuario');
         }
-        
-        if ($usuario->normal == "1") session(["normal" => true]);
-        if ($usuario->encargado == "1") session(["encargado" => true]);
-        if ($usuario->mantenimiento == "1") session(["mantenimiento" => true]);
-        
-        return redirect('/seleccionar-tipo-usuario');
     }
 
     public function logout(Request $request)
