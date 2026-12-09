@@ -371,29 +371,7 @@ Route::middleware('check.login')->group(function (){
     });
 
     Route::get('/admin/configuracion-avanzada', function (){
-        $configuracion = 
-            DB::table("configuracion_avanzada as ca")
-            ->select(
-                'ca.id',
-                'ca.limite_solicitudes_prestamos',
-                'ca.limite_solicitudes_computo',
-                'ca.limite_bloqueo'
-            )
-            ->where('ca.id_institucion','=',session('id_institucion'))
-            ->first()
-        ;
-
-        $admin =
-            DB::table('usuarios as u')
-            ->select(
-                'u.nombre_usuario',
-                'u.email'
-            )
-            ->where('u.id','=',session('id_usuario'))
-            ->first() 
-        ;
-
-        return view('Admin.Configuracion_Avanzada.index', compact('configuracion','admin'));
+        return view('Admin.Configuracion_Avanzada.index');
     })->name('admin.configuracionAvanzada.index');
 
     Route::put('/admin/configuracion-avanzada/actualizar-{id}', [ConfiguracionAvanzadaController::class, 'update']);
