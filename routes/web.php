@@ -276,12 +276,6 @@ Route::middleware('check.login')->group(function (){
         return view('Admin.Inventario.index');
     })->name('admin.inventario');
 
-    Route::get('/admin/inventario/exportar-inventario', [InventarioController::class, 'exportarInventario'])->name('admin.inventario.exportarInventario');
-
-    Route::post('/carga-usuario', [CargaUsuariosController::class, 'cargaMasivaUsuarios']);
-
-    Route::get('/archivo-usuarios', [UsuarioController::class, 'archivoCarga']);
-
     Route::get('/admin/informes/laboratorios', function(){
         return view('Admin.Informes.laboratorios');
     });
@@ -360,268 +354,283 @@ Route::middleware('check.login')->group(function (){
     Route::post('/admin/analisis-datos/materiales-mas-menos-solicitados-laboratorio', [AnalisisDatosController::class, 'materialesMasMenosSolicitadosLaboratorio']);
     Route::post('/admin/analisis-datos/computadoras-mas-fallas', [AnalisisDatosController::class, 'computadorasMasFallas']);
 
-    Route::delete('/admin/registros/borrar-multiples', function (Illuminate\Http\Request $request){
-
-        DB::table($request->input('tabla'))
-        ->whereIn('id', $request->input('ids'))
-        ->delete();
-
-        session()->flash('success', 'Registros eliminados correctamente.');
-        return response()->json(['success' => true]);
-    });
-
     Route::get('/admin/configuracion-avanzada', function (){
         return view('Admin.Configuracion_Avanzada.index');
     })->name('admin.configuracionAvanzada.index');
 
-    Route::put('/admin/configuracion-avanzada/actualizar-{id}', [ConfiguracionAvanzadaController::class, 'update']);
+    Route::get('/usuario/laboratorios', function(){
+        $laboratorios = 
+            DB::table('grupo_laboratorios as gl')
+            ->join('laboratorios as l','l.id','=','gl.id_laboratorio')
+            ->select(
+                'l.id',
+                'l.nombre',
+                'l.tipo'
+            )
+            ->where('gl.id_grupo','=',4)
+            ->get();
+        ;
+    
+        return view('Normal.laboratorios', compact('laboratorios'));
+    })->name('laboratorios');
+    
+    Route::get('/usuario/laboratorios/{id}-laboratorio-normal', function($id){
+    
+        $laboratorio =
+            DB::table('laboratorios as l')
+            ->select(
+                'l.id',
+                'l.nombre'
+            )
+            ->where('l.id','=',$id)
+            ->first()
+        ;
+    
+        $materiales = 
+            DB::table('inventarios as i')
+            ->join('materiales as m','m.id','=','i.id_material')
+            ->select(
+                'i.id',
+                'i.cantidad_disponible',
+                'i.cantidad_total',
+                'm.nombre',
+                'm.descripcion',
+                'm.tipo'
+            )
+            ->where('i.id_laboratorio','=',$id)
+            ->get()
+        ;
+    
+        $usuario = 
+            DB::table('usuarios as u')
+            ->join('grupos as g','g.id','=','u.id_grupo')
+            ->select(
+                "u.id",
+                "u.nombre",
+                "u.email",
+                "g.grado",
+                "g.grupo",
+                "g.nombre as nombreGrupo",
+                "g.turno"
+            )
+            ->where('u.id','=',session("id_usuario"))
+            ->first()
+        ;
 
-    Route::middleware(['tipo:normal'])->group(function (){
+        $solicitudes = 
+            DB::table('solicitudes as s')
+            ->leftJoin('auditoria as a', function($join) {
+                $join->on('s.id', '=', 'a.id_solicitud')
+                    ->whereRaw('a.id = (SELECT MAX(id) FROM auditoria WHERE id_solicitud = s.id)');
+            })
+            ->select(
+                's.id',
+                's.created_at as fecha',
+                'a.estado'
+            )
+            ->where(function($query) {
+                $query->where('a.estado', '!=', 'recibido')
+                    ->orWhereNull('a.estado');  
+            })
+            ->where('s.info_usuario->idLaboratorio','=',$id)
+            ->where('s.info_usuario->id','=',session('id_usuario'))
+            ->get()
+        ;
 
-        Route::get('/usuario/normal/laboratorios', function(){
-            $idGrupo = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.id_grupo',
-                )
-                ->where('u.id','=',session('id_usuario'))
-                ->first()
-            ;
-        
-            $laboratorios = 
-                DB::table('grupo_laboratorios as gl')
-                ->join('laboratorios as l','l.id','=','gl.id_laboratorio')
-                ->select(
-                    'l.id',
-                    'l.nombre',
-                    'l.tipo'
-                )
-                ->where('gl.id_grupo','=',$idGrupo->id_grupo)
-                ->get();
-            ;
-        
-            return view('Normal.laboratorios', compact('laboratorios'));
-        })->name('laboratorios');
-        
-        Route::get('/usuario/normal/laboratorios/{id}-laboratorio-normal', function($id){
-        
-            $laboratorio =
-                DB::table('laboratorios as l')
-                ->select(
-                    'l.id',
-                    'l.nombre'
-                )
-                ->where('l.id','=',$id)
-                ->first()
-            ;
-        
-            $materiales = 
-                DB::table('inventarios as i')
-                ->join('materiales as m','m.id','=','i.id_material')
-                ->select(
-                    'i.id',
-                    'i.cantidad_disponible',
-                    'i.cantidad_total',
-                    'm.nombre',
-                    'm.descripcion',
-                    'm.tipo'
-                )
-                ->where('i.id_laboratorio','=',$id)
-                ->get()
-            ;
-        
-            $usuario = 
-                DB::table('usuarios as u')
-                ->join('grupos as g','g.id','=','u.id_grupo')
-                ->select(
-                    "u.id",
-                    "u.nombre",
-                    "u.email",
-                    "g.grado",
-                    "g.grupo",
-                    "g.nombre as nombreGrupo",
-                    "g.turno"
-                )
-                ->where('u.id','=',session("id_usuario"))
-                ->first()
-            ;
+        $configuracion = 
+            DB::table("configuracion_avanzada as ca")
+            ->select(
+                "ca.limite_solicitudes_prestamos"
+            )
+            ->where('ca.id_institucion','=',session('id_institucion'))
+            ->first()
+        ;
 
-            $solicitudes = 
-                DB::table('solicitudes as s')
-                ->leftJoin('auditoria as a', function($join) {
-                    $join->on('s.id', '=', 'a.id_solicitud')
-                        ->whereRaw('a.id = (SELECT MAX(id) FROM auditoria WHERE id_solicitud = s.id)');
-                })
-                ->select(
-                    's.id',
-                    's.created_at as fecha',
-                    'a.estado'
-                )
-                ->where(function($query) {
-                    $query->where('a.estado', '!=', 'recibido')
-                        ->orWhereNull('a.estado');  
-                })
-                ->where('s.info_usuario->idLaboratorio','=',$id)
-                ->where('s.info_usuario->id','=',session('id_usuario'))
-                ->get()
-            ;
+        return view('Normal.materiales',compact('laboratorio','materiales','usuario','solicitudes','configuracion'));
+    })->name('materiales');
+    
+    Route::get('/usuario/materiales', function (Illuminate\Http\Request $request){
+    
+        $materiales = 
+            DB::table('inventarios as i')
+            ->join('materiales as m','m.id','=','i.id_material')
+            ->select(
+                'i.id',
+                'i.cantidad_disponible',
+                'i.cantidad_total',
+                'm.nombre',
+                'm.descripcion',
+                'm.tipo'
+            )
+            ->where('m.nombre','ilike','%'.$request->texto.'%')
+            ->where('i.id_laboratorio','=',$request->idLab)
+            ->get()
+        ;
+    
+        return response()->json($materiales);
+    });
+    
+    Route::get('/usuario/laboratorios/{id}-solicitudes', function($id){
+    
+        $laboratorio =
+            DB::table('laboratorios as l')
+            ->select(
+                'l.id',
+                'l.nombre'
+            )
+            ->where('l.id','=',$id)
+            ->first()
+        ;
+    
+        $solicitudes_eliminadas = 
+            DB::table('solicitudes_eliminadas as s')
+            ->select(
+                's.id',
+                's.id_solicitud',
+                's.created_at as fecha'
+            )
+            ->where('s.id_usuario','=',session('id_usuario'))
+            ->where('s.id_laboratorio','=',$id)
+            ->get()
+        ;
+    
+        $solicitudes = 
+            DB::table('solicitudes as s')
+            ->leftJoin('auditoria as a', function($join) {
+                $join->on('s.id', '=', 'a.id_solicitud')
+                    ->whereRaw('a.id = (SELECT MAX(id) FROM auditoria WHERE id_solicitud = s.id)');
+            })
+            ->select(
+                's.id',
+                's.created_at as fecha',
+                'a.estado'
+            )
+            ->where(function($query) {
+                $query->where('a.estado', '!=', 'recibido')
+                    ->orWhereNull('a.estado');  
+            })
+            ->where('s.info_usuario->idLaboratorio','=',$id)
+            ->where('s.info_usuario->id','=',session('id_usuario'))
+            ->get()
+        ;
+    
+        return view('Normal.solicitudes',compact('laboratorio','solicitudes','solicitudes_eliminadas'));
+    })->name('solicitudes');
+    
+    Route::get('/usuario/laboratorio/informacion-solicitud', function (Illuminate\Http\Request $request){
+    
+        $materiales = 
+            DB::table('solicitudes as s')
+            ->select(
+                's.info_material'
+            )
+            ->where('s.id','=',$request->id)
+            ->first()
+        ;
 
-            $configuracion = 
-                DB::table("configuracion_avanzada as ca")
-                ->select(
-                    "ca.limite_solicitudes_prestamos"
-                )
-                ->where('ca.id_institucion','=',session('id_institucion'))
-                ->first()
-            ;
+        if (!$materiales) {
+            return response()->json(['info_material' => '[]']);
+        }
+    
+        return response()->json($materiales);
+    
+    });
+    
+    Route::get('/usuario/actualizar-solicitudes', function (Illuminate\Http\Request $request){
+    
+        $datos['solicitudes'] = 
+            DB::table('solicitudes as s')
+            ->leftJoin('auditoria as a', function($join) {
+                $join->on('s.id', '=', 'a.id_solicitud')
+                    ->whereRaw('a.id = (SELECT MAX(id) FROM auditoria WHERE id_solicitud = s.id)');
+            })
+            ->select(
+                's.id',
+                's.created_at as fecha',
+                'a.estado'
+            )
+            ->where(function($query) {
+                $query->where('a.estado', '!=', 'recibido')
+                    ->orWhereNull('a.estado');  
+            })
+            ->where('s.info_usuario->idLaboratorio','=',$request->id)
+            ->where('s.info_usuario->id','=',session('id_usuario'))
+            ->get()
+        ;
+    
+        $datos['solicitudes_eliminadas'] = 
+            DB::table('solicitudes_eliminadas as s')
+            ->select(
+                's.id',
+                's.id_solicitud',
+                's.created_at as fecha'
+            )
+            ->where('s.id_usuario','=',session('id_usuario'))
+            ->where('s.id_laboratorio','=',$request->id)
+            ->get()
+        ;
+    
+        return response()->json($datos);
+    });
+    
+    Route::post('/usuario/crear-solicitud', [SolicitudesController::class, 'store']);
+    
+    Route::delete('/usuario/eliminar-solicitud/{id}', [SolicitudesController::class, 'destroy']);
+    
+    Route::delete('/usuario/eliminar-solicitud-eliminada/{id}', [SolicitudEliminadaController::class, 'destroy']);
+    
+    Route::get('/usuario/laboratorios/{id}-laboratorio-computo', function($id){
 
-            return view('Normal.materiales',compact('laboratorio','materiales','usuario','solicitudes','configuracion'));
-        })->name('materiales');
-        
-        Route::get('/usuario/normal/materiales', function (Illuminate\Http\Request $request){
-        
-            $materiales = 
-                DB::table('inventarios as i')
-                ->join('materiales as m','m.id','=','i.id_material')
-                ->select(
-                    'i.id',
-                    'i.cantidad_disponible',
-                    'i.cantidad_total',
-                    'm.nombre',
-                    'm.descripcion',
-                    'm.tipo'
-                )
-                ->where('m.nombre','ilike','%'.$request->texto.'%')
-                ->where('i.id_laboratorio','=',$request->idLab)
-                ->get()
-            ;
-        
-            return response()->json($materiales);
-        });
-        
-        Route::get('/usuario/normal/laboratorios/{id}-solicitudes', function($id){
-        
-            $laboratorio =
-                DB::table('laboratorios as l')
-                ->select(
-                    'l.id',
-                    'l.nombre'
-                )
-                ->where('l.id','=',$id)
-                ->first()
-            ;
-        
-            $solicitudes_eliminadas = 
-                DB::table('solicitudes_eliminadas as s')
-                ->select(
-                    's.id',
-                    's.id_solicitud',
-                    's.created_at as fecha'
-                )
-                ->where('s.id_usuario','=',session('id_usuario'))
-                ->where('s.id_laboratorio','=',$id)
-                ->get()
-            ;
-        
-            $solicitudes = 
-                DB::table('solicitudes as s')
-                ->leftJoin('auditoria as a', function($join) {
-                    $join->on('s.id', '=', 'a.id_solicitud')
-                        ->whereRaw('a.id = (SELECT MAX(id) FROM auditoria WHERE id_solicitud = s.id)');
-                })
-                ->select(
-                    's.id',
-                    's.created_at as fecha',
-                    'a.estado'
-                )
-                ->where(function($query) {
-                    $query->where('a.estado', '!=', 'recibido')
-                        ->orWhereNull('a.estado');  
-                })
-                ->where('s.info_usuario->idLaboratorio','=',$id)
-                ->where('s.info_usuario->id','=',session('id_usuario'))
-                ->get()
-            ;
-        
-            return view('Normal.solicitudes',compact('laboratorio','solicitudes','solicitudes_eliminadas'));
-        })->name('solicitudes');
-        
-        Route::get('/usuario/normal/laboratorio/informacion-solicitud', function (Illuminate\Http\Request $request){
-        
-            $materiales = 
-                DB::table('solicitudes as s')
-                ->select(
-                    's.info_material'
-                )
-                ->where('s.id','=',$request->id)
-                ->first()
-            ;
+        $laboratorio = 
+            DB::table('laboratorios as l')
+            ->select(
+                'id',
+                'nombre',
+                'cantidad_computadoras'
+            )
+            ->where('l.id','=',$id)
+            ->first()
+        ; 
+    
+        $infoLaboratorio = DB::table('computadoras as c')
+        ->leftJoin('solicitudes_computo as s', function($join) {
+            $join->on('s.id_computadora', '=', 'c.id')
+                ->whereNotExists(function ($query) {
+                    $query->select(DB::raw(1))
+                        ->from('auditoria_computo as a')
+                        ->whereColumn('a.id_solicitud', 's.id')
+                        ->where('a.estado', '=', 'completado');
+                });
+        })
+        ->select(
+            'c.id',
+            'c.numero_computadora',
+            DB::raw('COUNT(s.id) as cantidad_reportes')
+        )
+        ->where('c.estado','=','activo')
+        ->where('c.id_laboratorio', '=', $id)
+        ->where('c.estado', '=', 'activo')
+        ->groupBy('c.id', 'c.numero_computadora')
+        ->orderBy('c.id','ASC')
+        ->get();
 
-            if (!$materiales) {
-                return response()->json(['info_material' => '[]']);
-            }
-        
-            return response()->json($materiales);
-        
-        });
-        
-        Route::get('/usuario/normal/actualizar-solicitudes', function (Illuminate\Http\Request $request){
-        
-            $datos['solicitudes'] = 
-                DB::table('solicitudes as s')
-                ->leftJoin('auditoria as a', function($join) {
-                    $join->on('s.id', '=', 'a.id_solicitud')
-                        ->whereRaw('a.id = (SELECT MAX(id) FROM auditoria WHERE id_solicitud = s.id)');
-                })
-                ->select(
-                    's.id',
-                    's.created_at as fecha',
-                    'a.estado'
-                )
-                ->where(function($query) {
-                    $query->where('a.estado', '!=', 'recibido')
-                        ->orWhereNull('a.estado');  
-                })
-                ->where('s.info_usuario->idLaboratorio','=',$request->id)
-                ->where('s.info_usuario->id','=',session('id_usuario'))
-                ->get()
-            ;
-        
-            $datos['solicitudes_eliminadas'] = 
-                DB::table('solicitudes_eliminadas as s')
-                ->select(
-                    's.id',
-                    's.id_solicitud',
-                    's.created_at as fecha'
-                )
-                ->where('s.id_usuario','=',session('id_usuario'))
-                ->where('s.id_laboratorio','=',$request->id)
-                ->get()
-            ;
-        
-            return response()->json($datos);
-        });
-        
-        Route::post('/usuario/normal/crear-solicitud', [SolicitudesController::class, 'store']);
-        
-        Route::delete('/usuario/normal/eliminar-solicitud/{id}', [SolicitudesController::class, 'destroy']);
-        
-        Route::delete('/usuario/normal/eliminar-solicitud-eliminada/{id}', [SolicitudEliminadaController::class, 'destroy']);
-        
-        Route::get('/usuario/normal/laboratorios/{id}-laboratorio-computo', function($id){
+        $totalReportes = $infoLaboratorio->sum('cantidad_reportes');
 
-            $laboratorio = 
-                DB::table('laboratorios as l')
-                ->select(
-                    'id',
-                    'nombre',
-                    'cantidad_computadoras'
-                )
-                ->where('l.id','=',$id)
-                ->first()
-            ; 
-        
-            $infoLaboratorio = DB::table('computadoras as c')
+        $configuracion = 
+            DB::table("configuracion_avanzada as ca")
+            ->select(
+                "ca.limite_solicitudes_computo"
+            )
+            ->where('ca.id_institucion','=',session('id_institucion'))
+            ->first()
+        ;
+    
+        return view('Normal.solicitudes-computo', compact('infoLaboratorio','laboratorio','totalReportes','configuracion'));
+    })->name('solicitudes-computo');
+    
+    Route::get('/api/usuario/laboratorios/buscador-computadora', function (Illuminate\Http\Request $request){
+        $computadoras =
+            DB::table('computadoras as c')
             ->leftJoin('solicitudes_computo as s', function($join) {
                 $join->on('s.id_computadora', '=', 'c.id')
                     ->whereNotExists(function ($query) {
@@ -637,956 +646,908 @@ Route::middleware('check.login')->group(function (){
                 DB::raw('COUNT(s.id) as cantidad_reportes')
             )
             ->where('c.estado','=','activo')
-            ->where('c.id_laboratorio', '=', $id)
+            ->where('c.id_laboratorio', '=', $request->id)
+            ->where('c.numero_computadora','ilike','%'.$request->texto.'%')
             ->where('c.estado', '=', 'activo')
             ->groupBy('c.id', 'c.numero_computadora')
             ->orderBy('c.id','ASC')
+            ->get()
+        ;
+
+        return response()->json($computadoras);
+    });
+
+    Route::get('/usuario/laboratorios/obtener-reportes-computo', function (Illuminate\Http\Request $request){
+        
+        $reportes = 
+            DB::table('solicitudes_computo as s')
+            ->select(
+                's.tipo',
+                's.descripcion'
+            )
+            ->where('s.id_computadora','=',$request->id)
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria_computo as a')
+                    ->whereColumn('a.id_solicitud', 's.id')
+                    ->where('a.estado', '=', 'completado');
+            })
+            ->get()
+        ;
+    
+        return response()->json($reportes);
+    });
+    
+    Route::post('/usuario/laboratorios/solicitud-computo', [SolicitudesComputoController::class, 'store']);
+
+    Route::get('/usuario/solicitudes-pendientes-prestamos', function(){
+
+        $laboratorios = 
+            DB::table('laboratorios as l')
+            ->select(
+                'l.id',
+                'l.nombre'
+            )
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->where('l.tipo','=','prestamos')
+            ->get()
+        ;
+    
+        $usuario = 
+            DB::table('usuarios as u')
+            ->select(
+                'u.id',
+                'u.nombre',
+                'u.email'
+            )   
+            ->where("u.id","=",session('id_usuario'))
+            ->first()
+        ;
+    
+        $solicitudes = 
+            DB::table('solicitudes as s')
+            ->join('laboratorios as l', function($join) {
+                $join->on(
+                    DB::raw("CAST(s.info_usuario->>'idLaboratorio' AS INTEGER)"), 
+                    '=', 
+                    'l.id'
+                );
+            })
+            ->select(
+                's.id',
+                's.created_at as fecha',
+                's.info_usuario',
+                's.info_material'
+            )
+            ->where('l.id_institucion', '=', session('id_institucion'))
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria as a')
+                    ->whereColumn('a.id_solicitud', 's.id');
+            })
+            ->get()
+        ;
+    
+        return view('Encargado_Area.solicitudes-pendientes', compact('solicitudes','usuario','laboratorios'));
+    })->name('solicitudes-pendientes');
+    
+    Route::get('/api/usuario/solicitudes-pendientes', function(Illuminate\Http\Request $request){
+        $consulta = 
+            DB::table('solicitudes as s')
+            ->join('laboratorios as l', function($join) {
+                $join->on(
+                    DB::raw("CAST(s.info_usuario->>'idLaboratorio' AS INTEGER)"), 
+                    '=', 
+                    'l.id'
+                );
+            })
+            ->select(
+                's.id',
+                's.created_at as fecha',
+                's.info_usuario',
+                's.info_material'
+            )
+            ->where('l.id_institucion', '=', session('id_institucion'))
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria as a')
+                    ->whereColumn('a.id_solicitud', 's.id');
+            })
+        ;
+    
+        if ($request->filtro != "Sin Filtro"){
+            $consulta->where(DB::raw("s.info_usuario->>'idLaboratorio'"), '=', $request->filtro);
+        }
+    
+        if ($request->texto) {
+            $consulta->where(function($q) use ($request) {
+                $term = '%' . $request->texto . '%';
+                $q->where(DB::raw("CAST(s.id AS TEXT)"), 'ilike', $term)
+                ->orWhere(DB::raw("s.info_usuario->>'nombre'"), 'ilike', $term);
+            });
+        }
+    
+        $solicitudes = $consulta->get();
+    
+        return response()->json($solicitudes);
+    });
+
+    Route::post('/usuario/actualizar-solicitudes', [AuditoriaController::class, 'store']);
+    
+    Route::post('/usuario/rechazar-solicitud-prestamos/{id}', [SolicitudEliminadaController::class, 'store']);
+    
+    Route::get('/usuario/solicitudes-aceptadas', function(){
+    
+        $laboratorios = 
+            DB::table('laboratorios as l')
+            ->select(
+                'l.id',
+                'l.nombre'
+            )
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->where('l.tipo','=','prestamos')
+            ->get()
+        ;
+    
+        $usuario = 
+            DB::table('usuarios as u')
+            ->select(
+                'u.id',
+                'u.nombre',
+                'u.email'
+            )   
+            ->where("u.id","=",session('id_usuario'))
+            ->first()
+        ;
+    
+        $solicitudes = 
+            DB::table('solicitudes as s')
+            ->join('auditoria as a', function($join) {
+                $join->on('s.id', '=', 'a.id_solicitud')
+                    ->whereRaw('a.id = (SELECT MAX(id) FROM auditoria WHERE id_solicitud = s.id)');
+            })
+            ->join('laboratorios as l', function($join) {
+                $join->on(
+                    DB::raw("CAST(s.info_usuario->>'idLaboratorio' AS INTEGER)"), 
+                    '=', 
+                    'l.id'
+                );
+            })
+            ->select(
+                's.id',
+                's.created_at as fecha',
+                's.info_usuario',
+                's.info_material',
+                'a.estado'
+            )
+            ->where('a.estado','!=','recibido')
+            ->where('l.id_institucion', '=', session('id_institucion'))
+            ->get()
+        ;
+    
+        return view('Encargado_Area.solicitudes-aceptadas', compact('laboratorios','solicitudes','usuario'));
+    })->name('solicitudes-aceptadas');
+    
+    Route::get('/api/usuario/solicitudes-aceptadas', function(Illuminate\Http\Request $request){
+        $consulta = 
+            DB::table('solicitudes as s')
+            ->join('auditoria as a', function($join) {
+                $join->on('s.id', '=', 'a.id_solicitud')
+                    ->whereRaw('a.id = (SELECT MAX(id) FROM auditoria WHERE id_solicitud = s.id)');
+            })
+            ->join('laboratorios as l', function($join) {
+                $join->on(
+                    DB::raw("CAST(s.info_usuario->>'idLaboratorio' AS INTEGER)"), 
+                    '=', 
+                    'l.id'
+                );
+            })
+            ->select(
+                's.id',
+                's.created_at as fecha',
+                's.info_usuario',
+                's.info_material',
+                'a.estado'
+            )
+            ->where('a.estado','!=','recibido')
+            ->where('l.id_institucion', '=', session('id_institucion'))
+        ;
+    
+        if ($request->filtro != "Sin Filtro"){
+            $consulta->where(DB::raw("s.info_usuario->>'idLaboratorio'"), '=', $request->filtro);
+        }
+    
+        if ($request->texto) {
+            $consulta->where(function($q) use ($request) {
+                $term = '%' . $request->texto . '%';
+                $q->where(DB::raw("CAST(s.id AS TEXT)"), 'ilike', $term)
+                ->orWhere(DB::raw("s.info_usuario->>'nombre'"), 'ilike', $term);
+            });
+        }
+    
+        $solicitudes = $consulta->get();
+    
+        return response()->json($solicitudes);
+    });
+
+    Route::get('/api/solicitudes-en-prestamo', function (){
+        $solicitudes = 
+            DB::table('solicitudes as s')
+            ->select(
+                's.id'
+            )
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria as a')
+                    ->whereColumn('a.id_solicitud', 's.id')
+                    ->where('a.estado', '=', 'en prestamo');
+            })
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria as a')
+                    ->whereColumn('a.id_solicitud', 's.id')
+                    ->where('a.estado', '=', 'recibido');
+            })
             ->get();
+        ;
 
-            $totalReportes = $infoLaboratorio->sum('cantidad_reportes');
-
-            $configuracion = 
-                DB::table("configuracion_avanzada as ca")
-                ->select(
-                    "ca.limite_solicitudes_computo"
-                )
-                ->where('ca.id_institucion','=',session('id_institucion'))
-                ->first()
-            ;
-        
-            return view('Normal.solicitudes-computo', compact('infoLaboratorio','laboratorio','totalReportes','configuracion'));
-        })->name('solicitudes-computo');
-        
-        Route::get('/api/usuario/normal/laboratorios/buscador-computadora', function (Illuminate\Http\Request $request){
-            $computadoras =
-                DB::table('computadoras as c')
-                ->leftJoin('solicitudes_computo as s', function($join) {
-                    $join->on('s.id_computadora', '=', 'c.id')
-                        ->whereNotExists(function ($query) {
-                            $query->select(DB::raw(1))
-                                ->from('auditoria_computo as a')
-                                ->whereColumn('a.id_solicitud', 's.id')
-                                ->where('a.estado', '=', 'completado');
-                        });
-                })
-                ->select(
-                    'c.id',
-                    'c.numero_computadora',
-                    DB::raw('COUNT(s.id) as cantidad_reportes')
-                )
-                ->where('c.estado','=','activo')
-                ->where('c.id_laboratorio', '=', $request->id)
-                ->where('c.numero_computadora','ilike','%'.$request->texto.'%')
-                ->where('c.estado', '=', 'activo')
-                ->groupBy('c.id', 'c.numero_computadora')
-                ->orderBy('c.id','ASC')
-                ->get()
-            ;
-
-            return response()->json($computadoras);
-        });
-
-        Route::get('/usuario/normal/laboratorios/obtener-reportes-computo', function (Illuminate\Http\Request $request){
-            
-            $reportes = 
-                DB::table('solicitudes_computo as s')
-                ->select(
-                    's.tipo',
-                    's.descripcion'
-                )
-                ->where('s.id_computadora','=',$request->id)
-                ->whereNotExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria_computo as a')
-                        ->whereColumn('a.id_solicitud', 's.id')
-                        ->where('a.estado', '=', 'completado');
-                })
-                ->get()
-            ;
-        
-            return response()->json($reportes);
-        });
-        
-        Route::post('/usuario/normal/laboratorios/solicitud-computo', [SolicitudesComputoController::class, 'store']);
-        
+        return response()->json($solicitudes);
     });
 
-    Route::middleware(['tipo:encargado'])->group(function (){
+    Route::get('/api/info-solictud-completar', function (Illuminate\Http\Request $request){
+        $solicitud = DB::table("solicitudes as s")->select('s.*')->where('s.id','=',$request->id)->first();
 
-        Route::get('/usuario/encargado/solicitudes-pendientes', function(){
-    
-            $laboratorios = 
-                DB::table('laboratorios as l')
-                ->select(
-                    'l.id',
-                    'l.nombre'
-                )
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->where('l.tipo','=','prestamos')
-                ->get()
-            ;
-        
-            $usuario = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.id',
-                    'u.nombre',
-                    'u.email'
-                )   
-                ->where("u.id","=",session('id_usuario'))
-                ->first()
-            ;
-        
-            $solicitudes = 
-                DB::table('solicitudes as s')
-                ->join('laboratorios as l', function($join) {
-                    $join->on(
-                        DB::raw("CAST(s.info_usuario->>'idLaboratorio' AS INTEGER)"), 
-                        '=', 
-                        'l.id'
-                    );
-                })
-                ->select(
-                    's.id',
-                    's.created_at as fecha',
-                    's.info_usuario',
-                    's.info_material'
-                )
-                ->where('l.id_institucion', '=', session('id_institucion'))
-                ->whereNotExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria as a')
-                        ->whereColumn('a.id_solicitud', 's.id');
-                })
-                ->get()
-            ;
-        
-            return view('Encargado_Area.solicitudes-pendientes', compact('solicitudes','usuario','laboratorios'));
-        })->name('solicitudes-pendientes');
-        
-        Route::get('/api/usuario/encargado/solicitudes-pendientes', function(Illuminate\Http\Request $request){
-            $consulta = 
-                DB::table('solicitudes as s')
-                ->join('laboratorios as l', function($join) {
-                    $join->on(
-                        DB::raw("CAST(s.info_usuario->>'idLaboratorio' AS INTEGER)"), 
-                        '=', 
-                        'l.id'
-                    );
-                })
-                ->select(
-                    's.id',
-                    's.created_at as fecha',
-                    's.info_usuario',
-                    's.info_material'
-                )
-                ->where('l.id_institucion', '=', session('id_institucion'))
-                ->whereNotExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria as a')
-                        ->whereColumn('a.id_solicitud', 's.id');
-                })
-            ;
-        
-            if ($request->filtro != "Sin Filtro"){
-                $consulta->where(DB::raw("s.info_usuario->>'idLaboratorio'"), '=', $request->filtro);
-            }
-        
-            if ($request->texto) {
-                $consulta->where(function($q) use ($request) {
-                    $term = '%' . $request->texto . '%';
-                    $q->where(DB::raw("CAST(s.id AS TEXT)"), 'ilike', $term)
-                    ->orWhere(DB::raw("s.info_usuario->>'nombre'"), 'ilike', $term);
-                });
-            }
-        
-            $solicitudes = $consulta->get();
-        
-            return response()->json($solicitudes);
-        });
-    
-        Route::post('/usuario/encargado/actualizar-solicitudes', [AuditoriaController::class, 'store']);
-        
-        Route::post('/usuario/encargado/rechazar-solicitud-prestamos/{id}', [SolicitudEliminadaController::class, 'store']);
-        
-        Route::get('/usuario/encargado/solicitudes-aceptadas', function(){
-        
-            $laboratorios = 
-                DB::table('laboratorios as l')
-                ->select(
-                    'l.id',
-                    'l.nombre'
-                )
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->where('l.tipo','=','prestamos')
-                ->get()
-            ;
-        
-            $usuario = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.id',
-                    'u.nombre',
-                    'u.email'
-                )   
-                ->where("u.id","=",session('id_usuario'))
-                ->first()
-            ;
-        
-            $solicitudes = 
-                DB::table('solicitudes as s')
-                ->join('auditoria as a', function($join) {
-                    $join->on('s.id', '=', 'a.id_solicitud')
-                        ->whereRaw('a.id = (SELECT MAX(id) FROM auditoria WHERE id_solicitud = s.id)');
-                })
-                ->join('laboratorios as l', function($join) {
-                    $join->on(
-                        DB::raw("CAST(s.info_usuario->>'idLaboratorio' AS INTEGER)"), 
-                        '=', 
-                        'l.id'
-                    );
-                })
-                ->select(
-                    's.id',
-                    's.created_at as fecha',
-                    's.info_usuario',
-                    's.info_material',
-                    'a.estado'
-                )
-                ->where('a.estado','!=','recibido')
-                ->where('l.id_institucion', '=', session('id_institucion'))
-                ->get()
-            ;
-        
-            return view('Encargado_Area.solicitudes-aceptadas', compact('laboratorios','solicitudes','usuario'));
-        })->name('solicitudes-aceptadas');
-        
-        Route::get('/api/usuario/encargado/solicitudes-aceptadas', function(Illuminate\Http\Request $request){
-            $consulta = 
-                DB::table('solicitudes as s')
-                ->join('auditoria as a', function($join) {
-                    $join->on('s.id', '=', 'a.id_solicitud')
-                        ->whereRaw('a.id = (SELECT MAX(id) FROM auditoria WHERE id_solicitud = s.id)');
-                })
-                ->join('laboratorios as l', function($join) {
-                    $join->on(
-                        DB::raw("CAST(s.info_usuario->>'idLaboratorio' AS INTEGER)"), 
-                        '=', 
-                        'l.id'
-                    );
-                })
-                ->select(
-                    's.id',
-                    's.created_at as fecha',
-                    's.info_usuario',
-                    's.info_material',
-                    'a.estado'
-                )
-                ->where('a.estado','!=','recibido')
-                ->where('l.id_institucion', '=', session('id_institucion'))
-            ;
-        
-            if ($request->filtro != "Sin Filtro"){
-                $consulta->where(DB::raw("s.info_usuario->>'idLaboratorio'"), '=', $request->filtro);
-            }
-        
-            if ($request->texto) {
-                $consulta->where(function($q) use ($request) {
-                    $term = '%' . $request->texto . '%';
-                    $q->where(DB::raw("CAST(s.id AS TEXT)"), 'ilike', $term)
-                    ->orWhere(DB::raw("s.info_usuario->>'nombre'"), 'ilike', $term);
-                });
-            }
-        
-            $solicitudes = $consulta->get();
-        
-            return response()->json($solicitudes);
-        });
-
-        Route::get('/api/solicitudes-en-prestamo', function (){
-            $solicitudes = 
-                DB::table('solicitudes as s')
-                ->select(
-                    's.id'
-                )
-                ->whereExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria as a')
-                        ->whereColumn('a.id_solicitud', 's.id')
-                        ->where('a.estado', '=', 'en prestamo');
-                })
-                ->whereNotExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria as a')
-                        ->whereColumn('a.id_solicitud', 's.id')
-                        ->where('a.estado', '=', 'recibido');
-                })
-                ->get();
-            ;
-
-            return response()->json($solicitudes);
-        });
-
-        Route::get('/api/info-solictud-completar', function (Illuminate\Http\Request $request){
-            $solicitud = DB::table("solicitudes as s")->select('s.*')->where('s.id','=',$request->id)->first();
-
-            return response()->json($solicitud);
-        });
-
-        Route::get('/api/info-materiales-solicitud-prestamo', function (Illuminate\Http\Request $request){
-
-            $solicitud = 
-                DB::table('solicitudes as s')
-                ->select(
-                    's.info_material'
-                )
-                ->where('s.id','=',$request->id)
-                ->first()
-            ;
-
-            return response()->json($solicitud);
-        });
-
-        Route::post('/creacion-reporte-material', [ReporteMaterialController::class, 'store']);
-
-        Route::get('/usuario/encargado/historial-alumno', function (){
-            $bloqueo =  
-                DB::table('configuracion_avanzada as ca')
-                ->select(
-                    'ca.limite_bloqueo'
-                )
-                ->where('ca.id_institucion','=',session('id_institucion'))
-                ->first()
-            ;
-
-            $laboratorios = 
-                DB::table('laboratorios as l')
-                ->select(
-                    'l.id',
-                    'l.nombre'
-                )
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->where('l.tipo','=','prestamos')
-                ->get()
-            ;
-
-            $usuario = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.id',
-                    'u.nombre',
-                    'u.email'
-                )   
-                ->where("u.id","=",session('id_usuario'))
-                ->first()
-            ;
-
-            $historiales = 
-                DB::table('historial_alumnos as ha')
-                ->join('laboratorios as l', function($join) {
-                    $join->on(
-                        DB::raw("CAST(ha.info_usuario->>'idLaboratorio' AS INTEGER)"), 
-                        '=', 
-                        'l.id'
-                    );
-                })
-                ->select(
-                    'ha.id',
-                    'ha.info_usuario',
-                    'ha.info_material',
-                    'ha.descripcion',
-                    'ha.created_at',
-                    DB::raw("(
-                        SELECT COUNT(*) 
-                        FROM historial_alumnos ha_sub 
-                        WHERE CAST(ha_sub.info_usuario->>'id' AS INTEGER) = CAST(ha.info_usuario->>'id' AS INTEGER)
-                        AND ha_sub.estado = 'pendiente'
-                        AND NOT EXISTS (
-                            SELECT 1 
-                            FROM historial_alumnos ha_sub_dup 
-                            WHERE ha_sub_dup.id_solicitud = ha_sub.id_solicitud 
-                            AND ha_sub_dup.id != ha_sub.id
-                        )
-                    ) as total_usuario_pendientes")
-                )
-                ->where('ha.estado','=','pendiente')
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->whereNotExists(function ($query) {
-                    $query->from('historial_alumnos as ha_dup')
-                        ->whereColumn('ha_dup.id_solicitud', 'ha.id_solicitud')
-                        ->where('ha_dup.id', '!=', DB::raw('ha.id'));
-                })
-                ->orderBy('ha.id','asc')
-                ->get()
-            ;
-
-            return view('Encargado_Area.historial-alumnos', compact('usuario','historiales','laboratorios','bloqueo'));
-        });
-
-        Route::get('/api/usuario/encargado/historiales', function (Illuminate\Http\Request $request){
-            $query = 
-                DB::table('historial_alumnos as ha')
-                ->join('laboratorios as l', function($join) {
-                    $join->on(
-                        DB::raw("CAST(ha.info_usuario->>'idLaboratorio' AS INTEGER)"), 
-                        '=', 
-                        'l.id'
-                    );
-                })
-                ->select(
-                    'ha.id',
-                    'ha.info_usuario',
-                    'ha.info_material',
-                    'ha.descripcion',
-                    'ha.created_at',
-                    DB::raw("(
-                        SELECT COUNT(*) 
-                        FROM historial_alumnos ha_sub 
-                        WHERE CAST(ha_sub.info_usuario->>'id' AS INTEGER) = CAST(ha.info_usuario->>'id' AS INTEGER)
-                        AND ha_sub.estado = 'pendiente'
-                        AND NOT EXISTS (
-                            SELECT 1 
-                            FROM historial_alumnos ha_sub_dup 
-                            WHERE ha_sub_dup.id_solicitud = ha_sub.id_solicitud 
-                            AND ha_sub_dup.id != ha_sub.id
-                        )
-                    ) as total_usuario_pendientes")
-                )
-                ->where('ha.estado','=','pendiente')
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->whereNotExists(function ($query) {
-                    $query->from('historial_alumnos as ha_dup')
-                        ->whereColumn('ha_dup.id_solicitud', 'ha.id_solicitud')
-                        ->where('ha_dup.id', '!=', DB::raw('ha.id'));
-                })
-            ;
-
-            if ($request->filtro != "Sin Filtro"){
-                $query->where(DB::raw("ha.info_usuario->>'idLaboratorio'"), '=', $request->filtro);
-            }
-        
-            if ($request->texto) {
-                $query->where(function($q) use ($request) {
-                    $term = '%' . $request->texto . '%';
-                    $q->where(DB::raw("CAST(ha.id AS TEXT)"), 'ilike', $term)
-                    ->orWhere(DB::raw("ha.info_usuario->>'nombre'"), 'ilike', $term);
-                });
-            }
-
-            $historiales = $query->orderBy('ha.id','asc')->get();
-
-            return response()->json($historiales);
-        });
-
-        Route::post('/actualizar-historial-alumno', [HistorialAlumnosController::class, 'store']);
-        
-        Route::get('/usuario/encargado/solicitudes-pendientes-computo', function(){
-        
-            $laboratorios = 
-                DB::table('laboratorios as l')
-                ->select(
-                    'l.id',
-                    'l.nombre'
-                )
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->where('l.tipo','=','computo')
-                ->get()
-            ;
-        
-            $usuario = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.id',
-                    'u.nombre',
-                    'u.email'
-                )   
-                ->where("u.id","=",session('id_usuario'))
-                ->first()
-            ;
-        
-            $reportes = 
-                DB::table('solicitudes_computo as s')
-                ->join('computadoras as c','c.id','=','s.id_computadora')
-                ->join('laboratorios as l','l.id','=','c.id_laboratorio')
-                ->select(
-                    's.id',
-                    's.id_computadora',
-                    's.tipo',
-                    'c.numero_computadora',
-                    'l.nombre',
-                    's.descripcion',
-                    's.created_at as fecha'
-                )
-                ->where('c.estado','=','activo')
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->whereNotExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria_computo as a')
-                        ->whereColumn('a.id_solicitud', 's.id');
-                })
-                ->get()
-            ;
-        
-            return view('Encargado_Area.solicitudes-pendientes-computo', compact('laboratorios','reportes','usuario'));
-        })->name('solicitudes-pendientes-computo');
-        
-        Route::get('/usuario/encargado/reportes-computo', function(Illuminate\Http\Request $request){
-        
-            $reportes = 
-                DB::table('solicitudes_computo as s')
-                ->select(
-                    's.tipo',
-                    's.descripcion'
-                )
-                ->where('s.id_computadora','=',$request->id)
-                ->where('s.id','<',$request->idSolicitud)
-                ->where(function($query) {
-                $query->selectRaw('count(*)')
-                        ->from('auditoria_computo as a')
-                        ->whereColumn('a.id_solicitud', 's.id');
-                }, '<', 3)
-                ->get()
-            ;
-        
-            return response()->json($reportes);
-        });
-        
-        Route::post('/usuario/encargado/actualizar-solicitudes-computo', [AuditoriaComputoController::class, 'store']);
-        
-        Route::delete('/usuario/encargado/rechazar-solicitud-computo/{id}', [SolicitudesComputoController::class, 'destroy']);
-        
-        Route::get('/api/usuario/encargado/solicitudes-pendientes-computo', function (Illuminate\Http\Request $request){
-            $consulta = 
-                DB::table('solicitudes_computo as s')
-                ->join('computadoras as c','c.id','=','s.id_computadora')
-                ->join('laboratorios as l','l.id','=','c.id_laboratorio')
-                ->select(
-                    's.id',
-                    's.id_computadora',
-                    's.tipo',
-                    'c.numero_computadora',
-                    'l.nombre',
-                    's.descripcion',
-                    's.created_at as fecha'
-                )
-                ->where('c.estado','=','activo')
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->whereNotExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria_computo as a')
-                        ->whereColumn('a.id_solicitud', 's.id');
-                })
-            ;
-        
-            if ($request->filtro != "Sin Filtro"){
-                $consulta->where("c.id_laboratorio", '=', $request->filtro);
-            }
-
-            if ($request->filtrotipo != "Sin Filtro"){
-                $consulta->where("s.tipo", '=', $request->filtrotipo);
-            }
-        
-            if ($request->texto) {
-                $consulta->where(function($q) use ($request) {
-                    $term = '%' . $request->texto . '%';
-                    $q->where(DB::raw("CAST(s.id AS TEXT)"), 'ilike', $term)
-                    ->orWhere(DB::raw("c.numero_computadora"), 'ilike', $term);
-                });
-            }
-        
-            $reportes = $consulta->get();
-        
-            return response()->json($reportes);
-        });
-        
-        Route::get('/usuario/encargado/solicitudes-aceptadas-computo', function(){
-        
-            $laboratorios = 
-                DB::table('laboratorios as l')
-                ->select(
-                    'l.id',
-                    'l.nombre'
-                )
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->where('l.tipo','=','computo')
-                ->get()
-            ;
-        
-            $usuario = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.id',
-                    'u.nombre',
-                    'u.email'
-                )   
-                ->where("u.id","=",session('id_usuario'))
-                ->first()
-            ;
-        
-            $reportes = 
-                DB::table('solicitudes_computo as s')
-                ->join('computadoras as c','c.id','=','s.id_computadora')
-                ->join('laboratorios as l','l.id','=','c.id_laboratorio')
-                ->select(
-                    's.id',
-                    's.id_computadora',
-                    's.tipo',
-                    'c.numero_computadora',
-                    'l.nombre',
-                    's.descripcion',
-                    's.created_at as fecha',
-                    DB::raw('(SELECT estado FROM auditoria_computo 
-                        WHERE id_solicitud = s.id 
-                        ORDER BY id DESC LIMIT 1) as estado')
-                )
-                ->where('c.estado','=','activo')
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->whereRaw('(SELECT estado FROM auditoria_computo 
-                        WHERE id_solicitud = s.id 
-                        ORDER BY id DESC LIMIT 1) != ?', ['completado'])
-                ->whereExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria_computo as a')
-                        ->whereColumn('a.id_solicitud', 's.id');
-                })
-                ->get()
-            ;
-        
-            return view('Encargado_Area.solicitudes-aceptadas-computo', compact('laboratorios','usuario','reportes'));
-        })->name('solicitudes-aceptadas-computo');
-        
-        Route::get('/api/usuario/encargado/solicitudes-aceptadas-computo', function (Illuminate\Http\Request $request){
-        
-            $consulta = 
-                DB::table('solicitudes_computo as s')
-                ->join('computadoras as c','c.id','=','s.id_computadora')
-                ->join('laboratorios as l','l.id','=','c.id_laboratorio')
-                ->select(
-                    's.id',
-                    's.id_computadora',
-                    's.tipo',
-                    'c.numero_computadora',
-                    'l.nombre',
-                    's.descripcion',
-                    's.created_at as fecha',
-                    DB::raw('(SELECT estado FROM auditoria_computo 
-                        WHERE id_solicitud = s.id 
-                        ORDER BY id DESC LIMIT 1) as estado')
-                )
-                ->where('c.estado','=','activo')
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->whereRaw('(SELECT estado FROM auditoria_computo 
-                        WHERE id_solicitud = s.id 
-                        ORDER BY id DESC LIMIT 1) != ?', ['completado'])
-                ->whereExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria_computo as a')
-                        ->whereColumn('a.id_solicitud', 's.id');
-                })
-            ;
-        
-            if ($request->filtro != 'Sin Filtro'){
-                $consulta->where('l.id','=',$request->filtro);
-            }
-
-            if ($request->filtrotipo != "Sin Filtro"){
-                $consulta->where("s.tipo", '=', $request->filtrotipo);
-            }
-        
-            if ($request->texto){
-                $consulta->where(function($q) use ($request) {
-                    $term = '%' . $request->texto . '%';
-                    $q->where(DB::raw("CAST(s.id AS TEXT)"), 'ilike', $term)
-                    ->orWhere(DB::raw("c.numero_computadora"), 'ilike', $term);
-                });
-            }
-        
-            $reportes = $consulta->get();
-        
-            return response()->json($reportes);
-        });
-
-        Route::get('/usuario/encargado/reportes-materiales', function (){
-
-            $laboratorios = 
-                DB::table('laboratorios as l')
-                ->select(
-                    'l.id',
-                    'l.nombre'
-                )
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->where('l.tipo','=','prestamos')
-                ->get()
-            ;
-        
-            $usuario = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.id',
-                    'u.nombre',
-                    'u.email'
-                )   
-                ->where("u.id","=",session('id_usuario'))
-                ->first()
-            ;
-
-            $reportes = 
-                DB::table('reportes_materiales as r')
-                ->join('inventarios as i','i.id','=','r.id_inventario')
-                ->join('materiales as m','m.id','=','i.id_material')
-                ->join('laboratorios as l','l.id','=','i.id_laboratorio')
-                ->select(
-                    'r.id',
-                    'r.id_inventario',
-                    'm.nombre',
-                    'l.nombre as nombreLaboratorio',
-                    'r.cantidad',
-                    'r.descripcion',
-                    'r.created_at as fecha',
-                    DB::raw('(SELECT estado FROM auditoria_reportes_materiales
-                        WHERE id_reporte = r.id 
-                        ORDER BY id DESC LIMIT 1) as estado')
-                )
-                ->where('r.id_institucion','=',session('id_institucion'))
-                ->whereRaw('
-                    (SELECT estado FROM auditoria_reportes_materiales
-                    WHERE id_reporte = r.id 
-                    ORDER BY id DESC LIMIT 1) NOT IN (?, ?) 
-                    OR 
-                    (SELECT estado FROM auditoria_reportes_materiales
-                    WHERE id_reporte = r.id 
-                    ORDER BY id DESC LIMIT 1) IS NULL
-                ', ['recibido', 'sin reparacion'])
-                ->get()
-            ;
-
-            return view('Encargado_Area.auditoria-reportes-materiales', compact('laboratorios','usuario','reportes'));
-        });
-
-        Route::get('/api/usuario/encargado/reportes-materiales', function (Illuminate\Http\Request $request){
-        
-            $consulta = 
-                DB::table('reportes_materiales as r')
-                ->join('inventarios as i','i.id','=','r.id_inventario')
-                ->join('materiales as m','m.id','=','i.id_material')
-                ->join('laboratorios as l','l.id','=','i.id_laboratorio')
-                ->select(
-                    'r.id',
-                    'r.id_inventario',
-                    'm.nombre',
-                    'l.nombre as nombreLaboratorio',
-                    'r.cantidad',
-                    'r.descripcion',
-                    'r.created_at as fecha',
-                    DB::raw('(SELECT estado FROM auditoria_reportes_materiales
-                        WHERE id_reporte = r.id 
-                        ORDER BY id DESC LIMIT 1) as estado')
-                )
-                ->where('r.id_institucion','=',session('id_institucion'))
-                ->whereRaw('
-                    (SELECT estado FROM auditoria_reportes_materiales
-                    WHERE id_reporte = r.id 
-                    ORDER BY id DESC LIMIT 1) NOT IN (?, ?) 
-                    OR 
-                    (SELECT estado FROM auditoria_reportes_materiales
-                    WHERE id_reporte = r.id 
-                    ORDER BY id DESC LIMIT 1) IS NULL
-                ', ['recibido', 'sin reparacion'])
-            ;
-        
-            if ($request->filtro != 'Sin Filtro'){
-                $consulta->where('l.id','=',$request->filtro);
-            }
-        
-            if ($request->texto){
-                $consulta->where(function($q) use ($request) {
-                    $term = '%' . $request->texto . '%';
-                    $q->where(DB::raw("CAST(r.id AS TEXT)"), 'ilike', $term)
-                    ->orWhere(DB::raw("m.nombre"), 'ilike', $term);
-                });
-            }
-        
-            $reportes = $consulta->get();
-        
-            return response()->json($reportes);
-        });
-
-        Route::post('/usuario/encargado/reporte-completado', [AuditoriaReporteMaterialController::class, 'completarReporte']);
-
-        Route::post('/usuario/encargado/actualizar-reportes-materiales', [AuditoriaReporteMaterialController::class, 'store']);
-
+        return response()->json($solicitud);
     });
 
-    Route::middleware(['tipo:mantenimiento'])->group(function (){
-    
-        Route::get('/usuario/mantenimiento/reportes-computo', function(){
-        
-            $usuario = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.id',
-                    'u.nombre',
-                    'u.email'
-                )   
-                ->where("u.id","=",session('id_usuario'))
-                ->first()
-            ;
-        
-            $reportes = 
-                DB::table('solicitudes_computo as s')
-                ->join('computadoras as c','c.id','=','s.id_computadora')
-                ->join('laboratorios as l','l.id','=','c.id_laboratorio')
-                ->select(
-                    's.id',
-                    's.id_computadora',
-                    's.tipo',
-                    'c.numero_computadora',
-                    'l.nombre',
-                    's.descripcion',
-                    's.created_at as fecha',
-                    DB::raw('(SELECT estado FROM auditoria_computo 
-                        WHERE id_solicitud = s.id 
-                        ORDER BY id DESC LIMIT 1) as estado')
-                )
-                ->where('c.estado','=','activo')
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->whereRaw('(SELECT estado FROM auditoria_computo 
-                        WHERE id_solicitud = s.id 
-                        ORDER BY id DESC LIMIT 1) NOT IN (?, ?)', ['reparado', 'completado'])
-                ->whereExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria_computo as a')
-                        ->whereColumn('a.id_solicitud', 's.id');
-                })
-                ->get()
-            ;
-        
-            return view('Encargado_Mantenimiento.reportes', compact('usuario','reportes'));
-        })->name('reportes');
-        
-        Route::get('/usuario/mantenimiento/actualizar-informacion-reportes', function(){
-        
-            $reportes = 
-                DB::table('solicitudes_computo as s')
-                ->join('computadoras as c','c.id','=','s.id_computadora')
-                ->join('laboratorios as l','l.id','=','c.id_laboratorio')
-                ->select(
-                    's.id',
-                    's.tipo',
-                    's.id_computadora',
-                    'c.numero_computadora',
-                    'l.nombre',
-                    's.descripcion',
-                    's.created_at as fecha',
-                    DB::raw('(SELECT estado FROM auditoria_computo 
-                        WHERE id_solicitud = s.id 
-                        ORDER BY id DESC LIMIT 1) as estado')
-                )
-                ->where('c.estado','=','activo')
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->whereRaw('(SELECT estado FROM auditoria_computo 
-                        WHERE id_solicitud = s.id 
-                        ORDER BY id DESC LIMIT 1) NOT IN (?, ?)', ['reparado', 'completado'])
-                ->whereExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('auditoria_computo as a')
-                        ->whereColumn('a.id_solicitud', 's.id');
-                })
-                ->get()
-            ;
-        
-            return response()->json($reportes);
-        });
+    Route::get('/api/info-materiales-solicitud-prestamo', function (Illuminate\Http\Request $request){
 
-        Route::post('/usuario/mantenimiento/actualizar-solicitudes-computo', [AuditoriaComputoController::class, 'store']);
+        $solicitud = 
+            DB::table('solicitudes as s')
+            ->select(
+                's.info_material'
+            )
+            ->where('s.id','=',$request->id)
+            ->first()
+        ;
 
-        Route::put('/usuario/matenimiento/editar-computadora-{id}', [ComputadoraController::class, 'sinFuncionamiento']);
-
-        Route::get('/usuario/mantenimiento/reportes-materiales', function(){
-        
-            $usuario = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.id',
-                    'u.nombre',
-                    'u.email'
-                )   
-                ->where("u.id","=",session('id_usuario'))
-                ->first()
-            ;
-
-            $reportes = 
-                DB::table('reportes_materiales as r')
-                ->join('inventarios as i','i.id','=','r.id_inventario')
-                ->join('materiales as m','m.id','=','i.id_material')
-                ->join('laboratorios as l','l.id','=','i.id_laboratorio')
-                ->select(
-                    'r.id',
-                    'r.id_inventario',
-                    'm.nombre',
-                    'l.nombre as nombreLaboratorio',
-                    'r.cantidad',
-                    'r.descripcion',
-                    'r.created_at as fecha',
-                    DB::raw('(SELECT estado FROM auditoria_reportes_materiales
-                        WHERE id_reporte = r.id 
-                        ORDER BY id DESC LIMIT 1) as estado')
-                )
-                ->where('r.id_institucion','=',session('id_institucion'))
-                ->whereRaw('
-                    (SELECT estado FROM auditoria_reportes_materiales
-                    WHERE id_reporte = r.id 
-                    ORDER BY id DESC LIMIT 1) NOT IN (?, ?, ?)
-                    OR 
-                    (SELECT estado FROM auditoria_reportes_materiales
-                    WHERE id_reporte = r.id 
-                    ORDER BY id DESC LIMIT 1) IS NULL
-                ', ['reparado', 'recibido', 'sin reparacion'])
-                ->get()
-            ;
-        
-            return view('Encargado_Mantenimiento.reportes_materiales', compact('usuario','reportes'));
-        })->name('reportes');
-
-        Route::get('/usuario/mantenimiento/actualizar-informacion-reportes-mateiales', function(){
-        
-            $reportes = 
-                DB::table('reportes_materiales as r')
-                ->join('inventarios as i','i.id','=','r.id_inventario')
-                ->join('materiales as m','m.id','=','i.id_material')
-                ->join('laboratorios as l','l.id','=','i.id_laboratorio')
-                ->select(
-                    'r.id',
-                    'r.id_inventario',
-                    'm.nombre',
-                    'l.nombre as nombreLaboratorio',
-                    'r.cantidad',
-                    'r.descripcion',
-                    'r.created_at as fecha',
-                    DB::raw('(SELECT estado FROM auditoria_reportes_materiales
-                        WHERE id_reporte = r.id 
-                        ORDER BY id DESC LIMIT 1) as estado')
-                )
-                ->where('r.id_institucion','=',session('id_institucion'))
-                ->whereRaw('
-                    (SELECT estado FROM auditoria_reportes_materiales
-                    WHERE id_reporte = r.id 
-                    ORDER BY id DESC LIMIT 1) NOT IN (?, ?, ?)
-                    OR 
-                    (SELECT estado FROM auditoria_reportes_materiales
-                    WHERE id_reporte = r.id 
-                    ORDER BY id DESC LIMIT 1) IS NULL
-                ', ['reparado', 'recibido', 'sin reparacion'])
-                ->get()
-            ;
-        
-            return response()->json($reportes);
-        });
-        
-        Route::post('/usuario/mantenimiento/actualizar-reportes-materiales', [AuditoriaReporteMaterialController::class, 'store']); 
-        Route::post('/usuario/mantenimiento/reporte-sin-funcionamiento', [AuditoriaReporteMaterialController::class, 'sinFuncionamiento']);
-
+        return response()->json($solicitud);
     });
+
+    Route::post('/creacion-reporte-material', [ReporteMaterialController::class, 'store']);
+
+    Route::get('/usuario/historial-usuarios', function (){
+        $bloqueo =  
+            DB::table('configuracion_avanzada as ca')
+            ->select(
+                'ca.limite_bloqueo'
+            )
+            ->where('ca.id_institucion','=',session('id_institucion'))
+            ->first()
+        ;
+
+        $laboratorios = 
+            DB::table('laboratorios as l')
+            ->select(
+                'l.id',
+                'l.nombre'
+            )
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->where('l.tipo','=','prestamos')
+            ->get()
+        ;
+
+        $usuario = 
+            DB::table('usuarios as u')
+            ->select(
+                'u.id',
+                'u.nombre',
+                'u.email'
+            )   
+            ->where("u.id","=",session('id_usuario'))
+            ->first()
+        ;
+
+        $historiales = 
+            DB::table('historial_alumnos as ha')
+            ->join('laboratorios as l', function($join) {
+                $join->on(
+                    DB::raw("CAST(ha.info_usuario->>'idLaboratorio' AS INTEGER)"), 
+                    '=', 
+                    'l.id'
+                );
+            })
+            ->select(
+                'ha.id',
+                'ha.info_usuario',
+                'ha.info_material',
+                'ha.descripcion',
+                'ha.created_at',
+                DB::raw("(
+                    SELECT COUNT(*) 
+                    FROM historial_alumnos ha_sub 
+                    WHERE CAST(ha_sub.info_usuario->>'id' AS INTEGER) = CAST(ha.info_usuario->>'id' AS INTEGER)
+                    AND ha_sub.estado = 'pendiente'
+                    AND NOT EXISTS (
+                        SELECT 1 
+                        FROM historial_alumnos ha_sub_dup 
+                        WHERE ha_sub_dup.id_solicitud = ha_sub.id_solicitud 
+                        AND ha_sub_dup.id != ha_sub.id
+                    )
+                ) as total_usuario_pendientes")
+            )
+            ->where('ha.estado','=','pendiente')
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->whereNotExists(function ($query) {
+                $query->from('historial_alumnos as ha_dup')
+                    ->whereColumn('ha_dup.id_solicitud', 'ha.id_solicitud')
+                    ->where('ha_dup.id', '!=', DB::raw('ha.id'));
+            })
+            ->orderBy('ha.id','asc')
+            ->get()
+        ;
+
+        return view('Encargado_Area.historial-alumnos', compact('usuario','historiales','laboratorios','bloqueo'));
+    });
+
+    Route::get('/api/usuario/historiales', function (Illuminate\Http\Request $request){
+        $query = 
+            DB::table('historial_alumnos as ha')
+            ->join('laboratorios as l', function($join) {
+                $join->on(
+                    DB::raw("CAST(ha.info_usuario->>'idLaboratorio' AS INTEGER)"), 
+                    '=', 
+                    'l.id'
+                );
+            })
+            ->select(
+                'ha.id',
+                'ha.info_usuario',
+                'ha.info_material',
+                'ha.descripcion',
+                'ha.created_at',
+                DB::raw("(
+                    SELECT COUNT(*) 
+                    FROM historial_alumnos ha_sub 
+                    WHERE CAST(ha_sub.info_usuario->>'id' AS INTEGER) = CAST(ha.info_usuario->>'id' AS INTEGER)
+                    AND ha_sub.estado = 'pendiente'
+                    AND NOT EXISTS (
+                        SELECT 1 
+                        FROM historial_alumnos ha_sub_dup 
+                        WHERE ha_sub_dup.id_solicitud = ha_sub.id_solicitud 
+                        AND ha_sub_dup.id != ha_sub.id
+                    )
+                ) as total_usuario_pendientes")
+            )
+            ->where('ha.estado','=','pendiente')
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->whereNotExists(function ($query) {
+                $query->from('historial_alumnos as ha_dup')
+                    ->whereColumn('ha_dup.id_solicitud', 'ha.id_solicitud')
+                    ->where('ha_dup.id', '!=', DB::raw('ha.id'));
+            })
+        ;
+
+        if ($request->filtro != "Sin Filtro"){
+            $query->where(DB::raw("ha.info_usuario->>'idLaboratorio'"), '=', $request->filtro);
+        }
+    
+        if ($request->texto) {
+            $query->where(function($q) use ($request) {
+                $term = '%' . $request->texto . '%';
+                $q->where(DB::raw("CAST(ha.id AS TEXT)"), 'ilike', $term)
+                ->orWhere(DB::raw("ha.info_usuario->>'nombre'"), 'ilike', $term);
+            });
+        }
+
+        $historiales = $query->orderBy('ha.id','asc')->get();
+
+        return response()->json($historiales);
+    });
+
+    Route::post('/actualizar-historial-alumno', [HistorialAlumnosController::class, 'store']);
+    
+    Route::get('/usuario/reportes-pendientes-computo', function(){
+    
+        $laboratorios = 
+            DB::table('laboratorios as l')
+            ->select(
+                'l.id',
+                'l.nombre'
+            )
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->where('l.tipo','=','computo')
+            ->get()
+        ;
+    
+        $usuario = 
+            DB::table('usuarios as u')
+            ->select(
+                'u.id',
+                'u.nombre',
+                'u.email'
+            )   
+            ->where("u.id","=",session('id_usuario'))
+            ->first()
+        ;
+    
+        $reportes = 
+            DB::table('solicitudes_computo as s')
+            ->join('computadoras as c','c.id','=','s.id_computadora')
+            ->join('laboratorios as l','l.id','=','c.id_laboratorio')
+            ->select(
+                's.id',
+                's.id_computadora',
+                's.tipo',
+                'c.numero_computadora',
+                'l.nombre',
+                's.descripcion',
+                's.created_at as fecha'
+            )
+            ->where('c.estado','=','activo')
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria_computo as a')
+                    ->whereColumn('a.id_solicitud', 's.id');
+            })
+            ->get()
+        ;
+    
+        return view('Encargado_Area.solicitudes-pendientes-computo', compact('laboratorios','reportes','usuario'));
+    })->name('solicitudes-pendientes-computo');
+    
+    Route::get('/usuario/reportes-computo', function(Illuminate\Http\Request $request){
+    
+        $reportes = 
+            DB::table('solicitudes_computo as s')
+            ->select(
+                's.tipo',
+                's.descripcion'
+            )
+            ->where('s.id_computadora','=',$request->id)
+            ->where('s.id','<',$request->idSolicitud)
+            ->where(function($query) {
+            $query->selectRaw('count(*)')
+                    ->from('auditoria_computo as a')
+                    ->whereColumn('a.id_solicitud', 's.id');
+            }, '<', 3)
+            ->get()
+        ;
+    
+        return response()->json($reportes);
+    });
+    
+    Route::post('/usuario/actualizar-solicitudes-computo', [AuditoriaComputoController::class, 'store']);
+    
+    Route::delete('/usuario/rechazar-solicitud-computo/{id}', [SolicitudesComputoController::class, 'destroy']);
+    
+    Route::get('/api/usuario/solicitudes-pendientes-computo', function (Illuminate\Http\Request $request){
+        $consulta = 
+            DB::table('solicitudes_computo as s')
+            ->join('computadoras as c','c.id','=','s.id_computadora')
+            ->join('laboratorios as l','l.id','=','c.id_laboratorio')
+            ->select(
+                's.id',
+                's.id_computadora',
+                's.tipo',
+                'c.numero_computadora',
+                'l.nombre',
+                's.descripcion',
+                's.created_at as fecha'
+            )
+            ->where('c.estado','=','activo')
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria_computo as a')
+                    ->whereColumn('a.id_solicitud', 's.id');
+            })
+        ;
+    
+        if ($request->filtro != "Sin Filtro"){
+            $consulta->where("c.id_laboratorio", '=', $request->filtro);
+        }
+
+        if ($request->filtrotipo != "Sin Filtro"){
+            $consulta->where("s.tipo", '=', $request->filtrotipo);
+        }
+    
+        if ($request->texto) {
+            $consulta->where(function($q) use ($request) {
+                $term = '%' . $request->texto . '%';
+                $q->where(DB::raw("CAST(s.id AS TEXT)"), 'ilike', $term)
+                ->orWhere(DB::raw("c.numero_computadora"), 'ilike', $term);
+            });
+        }
+    
+        $reportes = $consulta->get();
+    
+        return response()->json($reportes);
+    });
+    
+    Route::get('/usuario/reportes-aceptados-computo', function(){
+    
+        $laboratorios = 
+            DB::table('laboratorios as l')
+            ->select(
+                'l.id',
+                'l.nombre'
+            )
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->where('l.tipo','=','computo')
+            ->get()
+        ;
+    
+        $usuario = 
+            DB::table('usuarios as u')
+            ->select(
+                'u.id',
+                'u.nombre',
+                'u.email'
+            )   
+            ->where("u.id","=",session('id_usuario'))
+            ->first()
+        ;
+    
+        $reportes = 
+            DB::table('solicitudes_computo as s')
+            ->join('computadoras as c','c.id','=','s.id_computadora')
+            ->join('laboratorios as l','l.id','=','c.id_laboratorio')
+            ->select(
+                's.id',
+                's.id_computadora',
+                's.tipo',
+                'c.numero_computadora',
+                'l.nombre',
+                's.descripcion',
+                's.created_at as fecha',
+                DB::raw('(SELECT estado FROM auditoria_computo 
+                    WHERE id_solicitud = s.id 
+                    ORDER BY id DESC LIMIT 1) as estado')
+            )
+            ->where('c.estado','=','activo')
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->whereRaw('(SELECT estado FROM auditoria_computo 
+                    WHERE id_solicitud = s.id 
+                    ORDER BY id DESC LIMIT 1) != ?', ['completado'])
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria_computo as a')
+                    ->whereColumn('a.id_solicitud', 's.id');
+            })
+            ->get()
+        ;
+    
+        return view('Encargado_Area.solicitudes-aceptadas-computo', compact('laboratorios','usuario','reportes'));
+    })->name('solicitudes-aceptadas-computo');
+    
+    Route::get('/api/usuario/solicitudes-aceptadas-computo', function (Illuminate\Http\Request $request){
+    
+        $consulta = 
+            DB::table('solicitudes_computo as s')
+            ->join('computadoras as c','c.id','=','s.id_computadora')
+            ->join('laboratorios as l','l.id','=','c.id_laboratorio')
+            ->select(
+                's.id',
+                's.id_computadora',
+                's.tipo',
+                'c.numero_computadora',
+                'l.nombre',
+                's.descripcion',
+                's.created_at as fecha',
+                DB::raw('(SELECT estado FROM auditoria_computo 
+                    WHERE id_solicitud = s.id 
+                    ORDER BY id DESC LIMIT 1) as estado')
+            )
+            ->where('c.estado','=','activo')
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->whereRaw('(SELECT estado FROM auditoria_computo 
+                    WHERE id_solicitud = s.id 
+                    ORDER BY id DESC LIMIT 1) != ?', ['completado'])
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria_computo as a')
+                    ->whereColumn('a.id_solicitud', 's.id');
+            })
+        ;
+    
+        if ($request->filtro != 'Sin Filtro'){
+            $consulta->where('l.id','=',$request->filtro);
+        }
+
+        if ($request->filtrotipo != "Sin Filtro"){
+            $consulta->where("s.tipo", '=', $request->filtrotipo);
+        }
+    
+        if ($request->texto){
+            $consulta->where(function($q) use ($request) {
+                $term = '%' . $request->texto . '%';
+                $q->where(DB::raw("CAST(s.id AS TEXT)"), 'ilike', $term)
+                ->orWhere(DB::raw("c.numero_computadora"), 'ilike', $term);
+            });
+        }
+    
+        $reportes = $consulta->get();
+    
+        return response()->json($reportes);
+    });
+
+    Route::get('/usuario/reportes-materiales', function (){
+
+        $laboratorios = 
+            DB::table('laboratorios as l')
+            ->select(
+                'l.id',
+                'l.nombre'
+            )
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->where('l.tipo','=','prestamos')
+            ->get()
+        ;
+    
+        $usuario = 
+            DB::table('usuarios as u')
+            ->select(
+                'u.id',
+                'u.nombre',
+                'u.email'
+            )   
+            ->where("u.id","=",session('id_usuario'))
+            ->first()
+        ;
+
+        $reportes = 
+            DB::table('reportes_materiales as r')
+            ->join('inventarios as i','i.id','=','r.id_inventario')
+            ->join('materiales as m','m.id','=','i.id_material')
+            ->join('laboratorios as l','l.id','=','i.id_laboratorio')
+            ->select(
+                'r.id',
+                'r.id_inventario',
+                'm.nombre',
+                'l.nombre as nombreLaboratorio',
+                'r.cantidad',
+                'r.descripcion',
+                'r.created_at as fecha',
+                DB::raw('(SELECT estado FROM auditoria_reportes_materiales
+                    WHERE id_reporte = r.id 
+                    ORDER BY id DESC LIMIT 1) as estado')
+            )
+            ->where('r.id_institucion','=',session('id_institucion'))
+            ->whereRaw('
+                (SELECT estado FROM auditoria_reportes_materiales
+                WHERE id_reporte = r.id 
+                ORDER BY id DESC LIMIT 1) NOT IN (?, ?) 
+                OR 
+                (SELECT estado FROM auditoria_reportes_materiales
+                WHERE id_reporte = r.id 
+                ORDER BY id DESC LIMIT 1) IS NULL
+            ', ['recibido', 'sin reparacion'])
+            ->get()
+        ;
+
+        return view('Encargado_Area.auditoria-reportes-materiales', compact('laboratorios','usuario','reportes'));
+    });
+
+    Route::get('/api/usuario/reportes-materiales', function (Illuminate\Http\Request $request){
+    
+        $consulta = 
+            DB::table('reportes_materiales as r')
+            ->join('inventarios as i','i.id','=','r.id_inventario')
+            ->join('materiales as m','m.id','=','i.id_material')
+            ->join('laboratorios as l','l.id','=','i.id_laboratorio')
+            ->select(
+                'r.id',
+                'r.id_inventario',
+                'm.nombre',
+                'l.nombre as nombreLaboratorio',
+                'r.cantidad',
+                'r.descripcion',
+                'r.created_at as fecha',
+                DB::raw('(SELECT estado FROM auditoria_reportes_materiales
+                    WHERE id_reporte = r.id 
+                    ORDER BY id DESC LIMIT 1) as estado')
+            )
+            ->where('r.id_institucion','=',session('id_institucion'))
+            ->whereRaw('
+                (SELECT estado FROM auditoria_reportes_materiales
+                WHERE id_reporte = r.id 
+                ORDER BY id DESC LIMIT 1) NOT IN (?, ?) 
+                OR 
+                (SELECT estado FROM auditoria_reportes_materiales
+                WHERE id_reporte = r.id 
+                ORDER BY id DESC LIMIT 1) IS NULL
+            ', ['recibido', 'sin reparacion'])
+        ;
+    
+        if ($request->filtro != 'Sin Filtro'){
+            $consulta->where('l.id','=',$request->filtro);
+        }
+    
+        if ($request->texto){
+            $consulta->where(function($q) use ($request) {
+                $term = '%' . $request->texto . '%';
+                $q->where(DB::raw("CAST(r.id AS TEXT)"), 'ilike', $term)
+                ->orWhere(DB::raw("m.nombre"), 'ilike', $term);
+            });
+        }
+    
+        $reportes = $consulta->get();
+    
+        return response()->json($reportes);
+    });
+
+    Route::post('/usuario/reporte-completado', [AuditoriaReporteMaterialController::class, 'completarReporte']);
+
+    Route::post('/usuario/actualizar-reportes-materiales', [AuditoriaReporteMaterialController::class, 'store']);
+
+    Route::get('/usuario/reportes-computo', function(){
+    
+        $usuario = 
+            DB::table('usuarios as u')
+            ->select(
+                'u.id',
+                'u.nombre',
+                'u.email'
+            )   
+            ->where("u.id","=",session('id_usuario'))
+            ->first()
+        ;
+    
+        $reportes = 
+            DB::table('solicitudes_computo as s')
+            ->join('computadoras as c','c.id','=','s.id_computadora')
+            ->join('laboratorios as l','l.id','=','c.id_laboratorio')
+            ->select(
+                's.id',
+                's.id_computadora',
+                's.tipo',
+                'c.numero_computadora',
+                'l.nombre',
+                's.descripcion',
+                's.created_at as fecha',
+                DB::raw('(SELECT estado FROM auditoria_computo 
+                    WHERE id_solicitud = s.id 
+                    ORDER BY id DESC LIMIT 1) as estado')
+            )
+            ->where('c.estado','=','activo')
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->whereRaw('(SELECT estado FROM auditoria_computo 
+                    WHERE id_solicitud = s.id 
+                    ORDER BY id DESC LIMIT 1) NOT IN (?, ?)', ['reparado', 'completado'])
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria_computo as a')
+                    ->whereColumn('a.id_solicitud', 's.id');
+            })
+            ->get()
+        ;
+    
+        return view('Encargado_Mantenimiento.reportes', compact('usuario','reportes'));
+    })->name('reportes');
+    
+    Route::get('/usuario/actualizar-informacion-reportes', function(){
+    
+        $reportes = 
+            DB::table('solicitudes_computo as s')
+            ->join('computadoras as c','c.id','=','s.id_computadora')
+            ->join('laboratorios as l','l.id','=','c.id_laboratorio')
+            ->select(
+                's.id',
+                's.tipo',
+                's.id_computadora',
+                'c.numero_computadora',
+                'l.nombre',
+                's.descripcion',
+                's.created_at as fecha',
+                DB::raw('(SELECT estado FROM auditoria_computo 
+                    WHERE id_solicitud = s.id 
+                    ORDER BY id DESC LIMIT 1) as estado')
+            )
+            ->where('c.estado','=','activo')
+            ->where('l.id_institucion','=',session('id_institucion'))
+            ->whereRaw('(SELECT estado FROM auditoria_computo 
+                    WHERE id_solicitud = s.id 
+                    ORDER BY id DESC LIMIT 1) NOT IN (?, ?)', ['reparado', 'completado'])
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('auditoria_computo as a')
+                    ->whereColumn('a.id_solicitud', 's.id');
+            })
+            ->get()
+        ;
+    
+        return response()->json($reportes);
+    });
+
+    Route::post('/usuario/actualizar-solicitudes-computo', [AuditoriaComputoController::class, 'store']);
+
+    Route::put('/usuario/editar-computadora-{id}', [ComputadoraController::class, 'sinFuncionamiento']);
+
+    Route::get('/usuario/reportes-materiales', function(){
+    
+        $usuario = 
+            DB::table('usuarios as u')
+            ->select(
+                'u.id',
+                'u.nombre',
+                'u.email'
+            )   
+            ->where("u.id","=",session('id_usuario'))
+            ->first()
+        ;
+
+        $reportes = 
+            DB::table('reportes_materiales as r')
+            ->join('inventarios as i','i.id','=','r.id_inventario')
+            ->join('materiales as m','m.id','=','i.id_material')
+            ->join('laboratorios as l','l.id','=','i.id_laboratorio')
+            ->select(
+                'r.id',
+                'r.id_inventario',
+                'm.nombre',
+                'l.nombre as nombreLaboratorio',
+                'r.cantidad',
+                'r.descripcion',
+                'r.created_at as fecha',
+                DB::raw('(SELECT estado FROM auditoria_reportes_materiales
+                    WHERE id_reporte = r.id 
+                    ORDER BY id DESC LIMIT 1) as estado')
+            )
+            ->where('r.id_institucion','=',session('id_institucion'))
+            ->whereRaw('
+                (SELECT estado FROM auditoria_reportes_materiales
+                WHERE id_reporte = r.id 
+                ORDER BY id DESC LIMIT 1) NOT IN (?, ?, ?)
+                OR 
+                (SELECT estado FROM auditoria_reportes_materiales
+                WHERE id_reporte = r.id 
+                ORDER BY id DESC LIMIT 1) IS NULL
+            ', ['reparado', 'recibido', 'sin reparacion'])
+            ->get()
+        ;
+    
+        return view('Encargado_Mantenimiento.reportes_materiales', compact('usuario','reportes'));
+    })->name('reportes');
+
+    Route::get('/usuario/actualizar-informacion-reportes-materiales', function(){
+    
+        $reportes = 
+            DB::table('reportes_materiales as r')
+            ->join('inventarios as i','i.id','=','r.id_inventario')
+            ->join('materiales as m','m.id','=','i.id_material')
+            ->join('laboratorios as l','l.id','=','i.id_laboratorio')
+            ->select(
+                'r.id',
+                'r.id_inventario',
+                'm.nombre',
+                'l.nombre as nombreLaboratorio',
+                'r.cantidad',
+                'r.descripcion',
+                'r.created_at as fecha',
+                DB::raw('(SELECT estado FROM auditoria_reportes_materiales
+                    WHERE id_reporte = r.id 
+                    ORDER BY id DESC LIMIT 1) as estado')
+            )
+            ->where('r.id_institucion','=',session('id_institucion'))
+            ->whereRaw('
+                (SELECT estado FROM auditoria_reportes_materiales
+                WHERE id_reporte = r.id 
+                ORDER BY id DESC LIMIT 1) NOT IN (?, ?, ?)
+                OR 
+                (SELECT estado FROM auditoria_reportes_materiales
+                WHERE id_reporte = r.id 
+                ORDER BY id DESC LIMIT 1) IS NULL
+            ', ['reparado', 'recibido', 'sin reparacion'])
+            ->get()
+        ;
+    
+        return response()->json($reportes);
+    });
+    
+    Route::post('/usuario/actualizar-reportes-materiales', [AuditoriaReporteMaterialController::class, 'store']); 
+    Route::post('/usuario/reporte-sin-funcionamiento', [AuditoriaReporteMaterialController::class, 'sinFuncionamiento']);
     
     Route::get('/seleccionar-tipo-usuario', function(){
         return view('Paginas.seleccionar-rol');

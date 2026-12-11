@@ -1,7 +1,7 @@
 <div class="flex h-screen">
     @include('admin.alertas-usuarios')
     <!-- Sidebar -->
-    @include('admin.sidebar-admin', ['admin' => $admin])
+    @include('sidebar-general', ['admin' => $admin])
     <!-- Contenedor -->
     <main class="flex-1 flex flex-col overflow-hidden bg-[#F9FAFB]">
         <!-- Header -->

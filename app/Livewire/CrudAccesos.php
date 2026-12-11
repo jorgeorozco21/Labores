@@ -36,26 +36,26 @@ class CrudAccesos extends Component
     public $modalAccesos = false;
 
     public $estructuraPermisos = [
-        "grupos" => ["crear", "borrar", "editar", "exportar"],
-        "usuarios" => ["crear", "borrar", "editar", "cambiar_contrasena", "exportar_informacion"],
-        "inventario" => ["exportar"],
-        "materiales" => ["crear", "borrar", "editar", "exportar"],
-        "laboratorios" => ["crear", "borrar", "editar", "exportar"],
-        "accesos" => ["crear", "borrar", "editar"],
-        "prestamos" => ["generar_solicitudes"],
-        "reportes_computo" => ["generar_reportes"],
-        "solicitudes_pendientes_prestamos" => ["gestionar"],
-        "solicitudes_aceptadas_prestamos" => ["gestionar"],
-        "reportes_pendientes_computo" => ["gestionar"],
-        "reportes_aceptados_computo" => ["gestionar"],
-        "mantenimiento_equipos_computo" => ["gestionar"],
-        "mantenimiento_materiales" => ["gestionar"],
-        "dar_de_baja_equipos_de_computo" => ["gestionar"],
-        "dar_de_baja_materiales" => ["gestionar"],
-        "analisis_de_datos" => ["exportar"],
-        "historiales_alumnos" => ["modificar"],
-        "informes_de_laboratorios_de_computo" => ["exportar", "modificar_plantilla", "asignar_informacion_a_equipos"],
-        "informes_de_laboratorios_de_prestamos" => ["exportar", "agregar"]
+        'usuarios' => ['crear', 'borrar', 'editar', 'cambiar_contrasena', 'exportar_informacion'],
+        'accesos' => ['crear', 'borrar', 'editar'],
+        'grupos' => ['crear', 'borrar', 'editar', 'exportar'],
+        'laboratorios' => ['crear', 'borrar', 'editar', 'exportar'],
+        'materiales' => ['crear', 'borrar', 'editar', 'exportar'],
+        'inventario' => ['exportar'],
+        'configuracion_avanzada' => ['editar'],
+        'historiales_usuarios' => ['modificar'],
+        'analisis_de_datos' => ['exportar'],
+        'informes_de_laboratorios' => ['exportar_informacion_equipos', 'modificar_plantilla', 'asignar_informacion_a_equipos', 'agregar_inventario','exportar_inventario'],
+        'prestamos_y_reportes_computo' => ['generar_solicitudes', 'generar_reportes'],
+        'solicitudes_pendientes_prestamos' => ['gestionar'],
+        'solicitudes_aceptadas_prestamos' => ['gestionar'],
+        'reportes_pendientes_computo' => ['gestionar'],
+        'reportes_aceptados_computo' => ['gestionar'],
+        'reportes_materiales' => ['gestionar'],
+        'mantenimiento_equipos_computo' => ['gestionar'],
+        'mantenimiento_materiales' => ['gestionar'],
+        'dar_de_baja_equipos_de_computo' => ['gestionar'],
+        'dar_de_baja_materiales' => ['gestionar']
     ];
 
     public $accesosAsignados = [];

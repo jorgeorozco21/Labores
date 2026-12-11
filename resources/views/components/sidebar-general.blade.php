@@ -8,7 +8,7 @@
     </button>
 
     <div class="relative flex items-center justify-center w-full h-20 overflow-hidden">
-        <a href="{{ url('/seleccionar-tipo-usuario') }}" class="flex items-center justify-center">
+        <a href="{{ url((session('admin') == true) ? $accesos[0]['url'] : '/seleccionar-tipo-usuario') }}" class="flex items-center justify-center">
             <img id="logo-grande" src="{{ asset('images/logos/labores_logo_horizontal_morado.webp') }}" class="absolute h-16 left-5 opacity-100 scale-100 transition-all duration-300 ease-in-out" alt="Logo">
             <img id="logo-pequeno" src="{{ asset('images/logos/labores_icono_morado.webp') }}" class="absolute h-10 w-10 opacity-0 scale-75 transition-all duration-300 ease-in-out" alt="Icono">
         </a>
@@ -21,90 +21,25 @@
     </div>
 
     <nav class="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
-        @if (request()->is('*encargado*'))
-            <p class="sidebar-text font-bold text-xs text-gray-400 uppercase tracking-wider pl-4 my-2 transition-all duration-300">Prestamos</p>
-            <a href="{{ url('/usuario/encargado/solicitudes-pendientes') }}" title="Solicitudes Pendientes"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ request()->is('usuario/encargado/solicitudes-pendientes') ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                <svg class="w-5 h-5 shrink-0 {{ request()->is('usuario/encargado/solicitudes-pendientes') ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span class="sidebar-text text-sm font-semibold">Solicitudes Pendientes</span>
-            </a>
-        
-            <a href="{{ url('/usuario/encargado/solicitudes-aceptadas') }}" title="Solicitudes Aceptadas"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ request()->is('usuario/encargado/solicitudes-aceptadas') ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                <svg class="w-5 h-5 shrink-0 {{ request()->is('usuario/encargado/solicitudes-aceptadas') ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span class="sidebar-text text-sm font-semibold">Solicitudes Aceptadas</span>
-            </a>
+        @php
+            $accesos = session('accesos');
+        @endphp
 
-            <p class="sidebar-text font-bold text-xs text-gray-400 uppercase tracking-wider pl-4 my-2 transition-all duration-300">Computo</p>
-            <a href="{{ url('/usuario/encargado/solicitudes-pendientes-computo') }}" title="Solicitudes Pendientes"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ request()->is('usuario/encargado/solicitudes-pendientes-computo') ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                <svg class="w-5 h-5 shrink-0 {{ request()->is('solicitudes-pendientes-computo') ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        @foreach ($accesos as $acceso)
+            <a href="{{ url($acceso['url']) }}" title="{{ $acceso['span'] }}"
+                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ request()->is($acceso['url']) ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
+                <svg class="w-5 h-5 shrink-0 {{ request()->is($acceso['url']) ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $acceso['path'] }}" />
                 </svg>
-                <span class="sidebar-text text-sm font-semibold">Solicitudes Pendientes</span>
+                <span class="sidebar-text text-sm font-semibold">{{ $acceso['span'] }}</span>
             </a>
-
-            <a href="{{ url('/usuario/encargado/solicitudes-aceptadas-computo') }}" title="Solicitudes Aceptadas"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ request()->is('usuario/encargado/solicitudes-aceptadas-computo') ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                <svg class="w-5 h-5 shrink-0 {{ request()->is('usuario/encargado/solicitudes-aceptadas-computo') ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span class="sidebar-text text-sm font-semibold">Solicitudes Aceptadas</span>
-            </a>
-
-            <p class="sidebar-text font-bold text-xs text-gray-400 uppercase tracking-wider pl-4 my-2 transition-all duration-300">Usuarios</p>
-            <a href="{{ url('/usuario/encargado/historial-alumno') }}" title="Historial de Alumnos"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ request()->is('usuario/encargado/historial-alumno') ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                <svg class="w-5 h-5 shrink-0 {{ request()->is('usuario/encargado/historial-alumno') ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 012-2h10a2 2 0 012 2M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-                </svg>
-                <span class="sidebar-text text-sm font-semibold">Historial de Usuarios</span>
-            </a>
-
-            <p class="sidebar-text font-bold text-xs text-gray-400 uppercase tracking-wider pl-4 my-2 transition-all duration-300">Reportes</p>
-            <a href="{{ url('/usuario/encargado/reportes-materiales') }}" title="Reportes"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ request()->is('usuario/encargado/reportes-materiales') ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                <svg class="w-5 h-5 shrink-0 {{ request()->is('usuario/encargado/reportes-materiales') ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6M9 8h6M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z" />                    
-                </svg>
-                <span class="sidebar-text text-sm font-semibold">Reportes</span>
-            </a>
-        @endif
-        
-        @if (request()->is('*mantenimiento*'))
-            <p class="sidebar-text font-bold text-xs text-gray-400 uppercase tracking-wider pl-4 my-2 transition-all duration-300">Reportes</p>
-            <a href="{{ url('/usuario/mantenimiento/reportes-computo') }}" title="Reportes de Computo"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ request()->is('usuario/mantenimiento/reportes-computo') ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                <svg class="w-5 h-5 shrink-0 {{ request()->is('usuario/mantenimiento/reportes-computo') ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-                <span class="sidebar-text text-sm font-semibold">Reportes de Computo</span>
-            </a>
-
-            <a href="{{ url('/usuario/mantenimiento/reportes-materiales') }}" title="Reportes de Materiales"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ request()->is('usuario/mantenimiento/reportes-materiales') ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                <svg class="w-5 h-5 shrink-0 {{ request()->is('usuario/mantenimiento/reportes-materiales') ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />
-                </svg>
-                <span class="sidebar-text text-sm font-semibold">Reportes de Materiales</span>
-            </a>
-        @endif
+        @endforeach
     </nav>
 
     <div class="p-2 border-t border-gray-100">
         <div id="perfil-sidebar" class="flex items-center justify-between p-2 rounded-xl hover:bg-gray-50 transition-all duration-300 group">
             <a href="{{ url('/perfil') }}" class="flex items-center gap-3 pr-1 min-w-0">
-                <img src="https://ui-avatars.com/api/?name=Encargado&background=6B7280&color=fff"
-                    class="w-9 h-9 rounded-full object-cover border-2 border-white shadow-sm shrink-0" alt="User">
-
                 <div id="info-usuario" class="leading-tight min-w-0 transition-all duration-300">
-                    <p class="text-xs font-bold text-gray-800 break-words">
-                        Encargado {{ (request()->is('*encargado*')) ? 'Area' : 'Mantenimiento' }}
-                    </p>
                     <p class="text-[10px] text-gray-400 truncate" title="{{ session('email') }}">
                         {{ session('email') }}
                     </p>

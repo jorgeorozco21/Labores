@@ -15,6 +15,10 @@ return new class extends Migration
             $table->id();
             $table->string("modulo");
             $table->string("permiso");
+            $table->string("span");
+            $table->string("url");
+            $table->text("path");
+            $table->integer("orden");
             $table->timestamps();
         });
     }

@@ -13,7 +13,11 @@ class Permisos extends Model
 
     protected $fillable = [
         "modulo",
-        "permiso"
+        "permiso",
+        "span",
+        "url",
+        "path",
+        "orden"
     ];
 
     public function permisos(){

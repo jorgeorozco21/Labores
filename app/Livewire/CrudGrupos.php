@@ -398,6 +398,7 @@ class CrudGrupos extends Component
         $this->selectLaboratorio = '';
         $this->selectAcceso = '';
         $this->laboratoriosSeleccionados = [];
+        $this->accesosSeleccionados = [];
     }
 
     // Cerrar modal

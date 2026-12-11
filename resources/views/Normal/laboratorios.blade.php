@@ -14,6 +14,7 @@
 <body class="h-full bg-[#F7F6F8]">
     <!-- Header -->
     <x-normal.navbar />
+    <x-sidebar-general />
     <!-- Contenedor -->
     <main class="flex flex-1 overflow-hidden">
         <div class="flex-1 p-8 overflow-hidden">

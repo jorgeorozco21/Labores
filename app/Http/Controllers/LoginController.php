@@ -96,6 +96,7 @@ class LoginController extends Controller
             DB::table("grupo_usuarios as gu")
             ->join("grupos as g","g.id","=","gu.id_grupo")
             ->select(
+                "g.id",
                 "g.nombre",
                 "g.id_institucion"   
             )
@@ -109,12 +110,50 @@ class LoginController extends Controller
 
         if (!is_null($grupoAdmin)){
             session(["admin" => true]);
+
+            session()->forget('accesos');
+
+            $filas = 
+            DB::table('grupo_accesos as ga')
+            ->join('accesos_permisos as ap','ap.id_acceso','=','ga.id_acceso')
+            ->join('permisos as p','p.id','=','ap.id_permiso')
+            ->select(
+                'p.modulo',
+                'p.permiso',
+                'p.span',
+                'p.url',
+                'p.path'
+            )
+            ->where('ga.id_grupo','=',$grupoAdmin->id)
+            ->orderBy('p.orden')
+            ->get()
+        ;
+
+        $accesos = 
+            $filas->groupBy('modulo')
+            ->map(function ($items, $modulo) {
+                $primero = $items->first();
+
+                return [
+                    'modulo'   => $modulo,
+                    'span'     => $primero->span,
+                    'url'      => $primero->url,
+                    'path'     => $primero->path,
+                    'permisos' => $items->pluck('permiso')
+                        ->filter()
+                        ->unique()
+                        ->values()
+                        ->toArray(),
+                ];
+            })
+            ->values()
+            ->toArray()
+        ;
+
+            session()->put('accesos', $accesos);
+
             return redirect('/admin');
         }else{
-            if ($usuario->normal == "1") session(["normal" => true]);
-            if ($usuario->encargado == "1") session(["encargado" => true]);
-            if ($usuario->mantenimiento == "1") session(["mantenimiento" => true]);
-            
             return redirect('/seleccionar-tipo-usuario');
         }
     }
