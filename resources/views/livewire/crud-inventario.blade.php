@@ -4,6 +4,17 @@
 
     <!-- Sidebar -->
     @include('sidebar-general', ['admin' => $admin])
+
+    @php
+        $accesos = session('accesos');
+
+        $index;
+        if (!$laboratorio){
+            $index = array_search('inventario', array_column($accesos, 'modulo'), true);
+        }else{
+            $index = array_search('informes_de_laboratorios', array_column($accesos, 'modulo'), true);
+        }
+    @endphp
     
     <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
         <header class="bg-white border-b border-gray-100 px-4 md:px-8 py-4 flex justify-between items-center shrink-0">
@@ -15,7 +26,7 @@
                 </button>
 
                 <div>
-                    <h2 class="text-lg md:text-xl font-extrabold text-gray-800 leading-tight">Inventario</h1>
+                    <h2 class="text-lg md:text-xl font-extrabold text-gray-800 leading-tight">Inventario</h2>
                     <p class="hidden sm:block text-[10px] text-gray-400 font-bold uppercase tracking-widest">
                         @if($laboratorio)
                             Inventario del Laboratorio: {{ $laboratorio->nombre }}
@@ -36,20 +47,29 @@
                 @endphp
 
                 @if ($laboratorio)
-                    @include('admin.menu-desplegable', ['opciones' => $opciones])
-                    @include('admin.boton-exportar-excel', ['nombreFuncion' => "exportarInventarioLaboratorio({$laboratorio->id})", 'title' => "Exportar Inventarios"])
-                    @include('admin.boton-eliminar')
-                    
+                    @if (in_array('agregar_inventario', $accesos[$index]['permisos']))
+                        @include('admin.menu-desplegable', ['opciones' => $opciones])
+                    @endif
+
+                    @if (in_array('exportar_inventario', $accesos[$index]['permisos']))
+                        @include('admin.boton-exportar-excel', ['nombreFuncion' => "exportarInventarioLaboratorio({$laboratorio->id})", 'title' => "Exportar Inventarios"])
+                    @endif
+
+                    @if (in_array('borrar_inventario', $accesos[$index]['permisos']))
+                        @include('admin.boton-eliminar')
+                    @endif
+
                     <a href="{{ url('/admin/informes/laboratorios/'.$laboratorio->id.'-laboratorio-normal') }}"
                         class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white bg-[#7B1FA3] hover:bg-[#6A1B8E] active:scale-95 transition-colors">Materiales</a>
                     <a href="{{ url('/admin/informes-reportes/laboratorios/'.$laboratorio->id.'-laboratorio-normal') }}"
                         class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white bg-[#7B1FA3] hover:bg-[#6A1B8E] active:scale-95 transition-colors">Reportes</a>
                     @if ($laboratorio->tipo == 'mixto')
-                    <a href="{{ url('/admin/informes/laboratorios/'.$laboratorio->id.'-laboratorio-computo/computadoras') }}"
-                        class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white bg-[#7B1FA3] hover:bg-[#6A1B8E] active:scale-95 transition-colors">Computadoras</a>
+                        <a href="{{ url('/admin/informes/laboratorios/'.$laboratorio->id.'-laboratorio-computo/computadoras') }}" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white bg-[#7B1FA3] hover:bg-[#6A1B8E] active:scale-95 transition-colors">Computadoras</a>
                     @endif
                 @else
-                    @include('admin.boton-exportar-excel', ['nombreFuncion' => "exportarInventario", 'title' => "Exportar Inventarios"])
+                    @if (in_array('exportar', $accesos[$index]['permisos']))
+                        @include('admin.boton-exportar-excel', ['nombreFuncion' => "exportarInventario", 'title' => "Exportar Inventarios"])
+                    @endif
                 @endif
             </div>
         </header>
@@ -62,15 +82,19 @@
             @include('admin.tabla-inventario', ['inventarios' => $inventarios])
         </div>
 
-        @include('admin.opciones-borrado')
+        @if (in_array('borrar_inventario', $accesos[$index]['permisos']))
+            @include('admin.opciones-borrado')
+        @endif
 
     </main>
 
-    <!-- Modal Crear Inventario  -->
-    <x-admin.modal-nuevo titulo="Inventario" nombreFuncion="guardar" modalFormulario="{{ $modalFormulario }}" esEditar="{{ $esEditar }}">
-        @include('Admin.Inventario.form')
-    </x-admin.modal-nuevo>
-    
-    <!-- Modal de Carga Masiva -->
-    <x-admin.modal-carga-masiva subtitulo="Importar Inventarios" nombreFuncion="ejecutarCarga" nombreFuncionCerrar="cerrarCargaMasiva"  modalCargaMasiva="{{ $modalCargaMasiva }}" />
+    @if (in_array('agregar_inventario', $accesos[$index]['permisos']))
+        <!-- Modal Crear Inventario  -->
+        <x-admin.modal-nuevo titulo="Inventario" nombreFuncion="guardar" modalFormulario="{{ $modalFormulario }}" esEditar="{{ $esEditar }}">
+            @include('Admin.Inventario.form')
+        </x-admin.modal-nuevo>
+        
+        <!-- Modal de Carga Masiva -->
+        <x-admin.modal-carga-masiva subtitulo="Importar Inventarios" nombreFuncion="ejecutarCarga" nombreFuncionCerrar="cerrarCargaMasiva"  modalCargaMasiva="{{ $modalCargaMasiva }}" />
+    @endif
 </div>

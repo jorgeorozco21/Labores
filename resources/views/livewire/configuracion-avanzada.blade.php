@@ -2,6 +2,13 @@
     @include('admin.alertas-usuarios')
     <!-- Sidebar -->
     @include('sidebar-general', ['admin' => $admin])
+
+    @php
+        $accesos = session('accesos');
+
+        $index = array_search('configuracion_avanzada', array_column($accesos, 'modulo'), true);
+    @endphp
+
     <!-- Contenedor -->
     <main class="flex-1 flex flex-col overflow-hidden bg-[#F9FAFB]">
         <!-- Header -->

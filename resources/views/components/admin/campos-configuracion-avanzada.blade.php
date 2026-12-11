@@ -21,7 +21,7 @@
                 <div class="space-y-1.5">
                     <label for="bloquear-usuarios" class="block text-sm font-bold text-gray-600">Bloquear Usuarios</label>
                     <div wire:ignore>
-                        <input id="bloquear-usuarios" name="limite_bloqueo" type="{{ ($configuracion->limite_bloqueo == -1) ? 'text' : 'number' }}" @if($configuracion->limite_bloqueo != -1) min="1" step="1" @endif wire:model.blur="limiteBloqueo" value="{{ ($configuracion->limite_bloqueo == -1) ? 'Sin limite' : $configuracion->limite_bloqueo }}" autocomplete="off" onfocus="convertirANumero(this)" onblur="convertirATexto(this)" class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:bg-white focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all">
+                        <input id="bloquear-usuarios" name="limite_bloqueo" type="{{ ($configuracion->limite_bloqueo == -1) ? 'text' : 'number' }}" @if($configuracion->limite_bloqueo != -1) min="1" step="1" @endif wire:model.blur="limiteBloqueo" value="{{ ($configuracion->limite_bloqueo == -1) ? 'Sin limite' : $configuracion->limite_bloqueo }}" autocomplete="off" onfocus="convertirANumero(this)" onblur="convertirATexto(this)" class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:bg-white focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all" {{ in_array('editar', $accesos[$index]['permisos']) ? '':'disabled' }}>
                     </div>
                     @error('limiteBloqueo') <p class="text-xs font-medium text-red-600">{{ $message }}</p> @enderror
                 </div>
@@ -37,7 +37,7 @@
                 <div class="space-y-1.5">
                     <label for="prestamos" class="block text-sm font-bold text-gray-600">Limite de Solicitudes de Prestamos Permitidas</label>
                     <div wire:ignore>
-                        <input id="prestamos" name="limite_solicitudes_prestamos" type="{{ ($configuracion->limite_solicitudes_prestamos == -1) ? 'text' : 'number' }}" @if($configuracion->limite_solicitudes_prestamos != -1) min="1" step="1" @endif wire:model.blur="limiteSolicitudesPrestamos" value="{{ ($configuracion->limite_solicitudes_prestamos == -1) ? 'Sin limite' : $configuracion->limite_solicitudes_prestamos }}" autocomplete="off" onfocus="convertirANumero(this)" onblur="convertirATexto(this)" class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:bg-white focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all">
+                        <input id="prestamos" name="limite_solicitudes_prestamos" type="{{ ($configuracion->limite_solicitudes_prestamos == -1) ? 'text' : 'number' }}" @if($configuracion->limite_solicitudes_prestamos != -1) min="1" step="1" @endif wire:model.blur="limiteSolicitudesPrestamos" value="{{ ($configuracion->limite_solicitudes_prestamos == -1) ? 'Sin limite' : $configuracion->limite_solicitudes_prestamos }}" autocomplete="off" onfocus="convertirANumero(this)" onblur="convertirATexto(this)" class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:bg-white focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all" {{ in_array('editar', $accesos[$index]['permisos']) ? '':'disabled' }}>
                     </div>
                     @error('limiteSolicitudesPrestamos') <p class="text-xs font-medium text-red-600">{{ $message }}</p> @enderror
                 </div>
@@ -45,21 +45,23 @@
                 <div class="space-y-1.5">
                     <label for="computo" class="block text-sm font-bold text-gray-600">Limite de Solicitudes de Computo Permitidas</label>
                     <div wire:ignore>
-                        <input id="computo" name="limite_solicitudes_computo" type="{{ ($configuracion->limite_solicitudes_computo == -1) ? 'text' : 'number' }}" @if($configuracion->limite_solicitudes_computo != -1) min="1" step="1" @endif wire:model.blur="limiteSolicitudesComputo" value="{{ ($configuracion->limite_solicitudes_computo == -1) ? 'Sin limite' : $configuracion->limite_solicitudes_computo }}" autocomplete="off" onfocus="convertirANumero(this)" onblur="convertirATexto(this)" class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:bg-white focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all">
+                        <input id="computo" name="limite_solicitudes_computo" type="{{ ($configuracion->limite_solicitudes_computo == -1) ? 'text' : 'number' }}" @if($configuracion->limite_solicitudes_computo != -1) min="1" step="1" @endif wire:model.blur="limiteSolicitudesComputo" value="{{ ($configuracion->limite_solicitudes_computo == -1) ? 'Sin limite' : $configuracion->limite_solicitudes_computo }}" autocomplete="off" onfocus="convertirANumero(this)" onblur="convertirATexto(this)" class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:bg-white focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all" {{ in_array('editar', $accesos[$index]['permisos']) ? '':'disabled' }}>
                     </div>
                     @error('limiteSolicitudesComputo') <p class="text-xs font-medium text-red-600">{{ $message }}</p> @enderror
                 </div>
             </div>
         </div>
 
-        <div class="flex justify-center pt-2">
-            <button type="button" wire:click="guardar" wire:confirm="¿Estás seguro de que quieres guardar estos cambios?" class="inline-flex items-center gap-2 bg-[#7B1FA3] hover:bg-[#6A1B8E] text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm active:scale-95 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                </svg>
-                Guardar Cambios
-            </button>
-        </div>
+        @if (in_array('editar', $accesos[$index]['permisos']))
+            <div class="flex justify-center pt-2">
+                <button type="button" wire:click="guardar" wire:confirm="¿Estás seguro de que quieres guardar estos cambios?" class="inline-flex items-center gap-2 bg-[#7B1FA3] hover:bg-[#6A1B8E] text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm active:scale-95 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Guardar Cambios
+                </button>
+            </div>
+        @endif
     </div>
 
     <script>

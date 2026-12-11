@@ -8,8 +8,12 @@
                     <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Estado</th>
                     <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Reportes</th>
                     <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Especificaciones</th>
-                    <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Cambiar Estado</th>
-                    <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Reemplazar Equipo</th>
+                    @if (in_array('habilitar_o_deshabilitar_equipo', $accesos[$index]['permisos']))
+                        <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Cambiar Estado</th>
+                    @endif
+                    @if (in_array('reemplazar_equipo', $accesos[$index]['permisos']))
+                        <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Reemplazar Equipo</th>
+                    @endif
                 </tr>
             </thead>
             <!-- En todos los archivos que se va a mostar la informacion la parte del tbody tiene que tener ese id para que funcione el filtro de informacion -->
@@ -46,26 +50,30 @@
                                 </button>
                             </div>
                         </td>
-                        <td class="px-6 py-4 text-center">
-                            <div class="flex justify-center">
-                                <button wire:confirm="¿Deseas cambiar el estado del equipo de cómputo?" wire:click="cambiarEstado({{ $computadora->id }})" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-black hover:text-[#7B1FA3] hover:bg-purple-50 transition-colors">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7h-9M20 7l-3-3M20 7l-3 3M4 17h9M4 17l3 3M4 17l3-3" />
-                                    </svg>
-                                    <span class="font-medium">Cambiar estado</span>
-                                </button>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4">
-                            <div class="flex justify-center">
-                                <button wire:confirm="¿Deseas reemplazar el equipo de cómputo?" wire:click="reemplazarComputadora({{ $computadora->id }})" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-black hover:text-[#7B1FA3] hover:bg-purple-50 transition-colors">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M23 4v6h-6M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-                                    </svg>
-                                    <span class="font-medium">Reemplazar equipo</span>
-                                </button>
-                            </div>
-                        </td>
+                        @if (in_array('habilitar_o_deshabilitar_equipo', $accesos[$index]['permisos']))
+                            <td class="px-6 py-4 text-center">
+                                <div class="flex justify-center">
+                                    <button wire:confirm="¿Deseas cambiar el estado del equipo de cómputo?" wire:click="cambiarEstado({{ $computadora->id }})" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-black hover:text-[#7B1FA3] hover:bg-purple-50 transition-colors">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7h-9M20 7l-3-3M20 7l-3 3M4 17h9M4 17l3 3M4 17l3-3" />
+                                        </svg>
+                                        <span class="font-medium">Cambiar estado</span>
+                                    </button>
+                                </div>
+                            </td>
+                        @endif
+                        @if (in_array('reemplazar_equipo', $accesos[$index]['permisos']))
+                            <td class="px-6 py-4">
+                                <div class="flex justify-center">
+                                    <button wire:confirm="¿Deseas reemplazar el equipo de cómputo?" wire:click="reemplazarComputadora({{ $computadora->id }})" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-black hover:text-[#7B1FA3] hover:bg-purple-50 transition-colors">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M23 4v6h-6M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                                        </svg>
+                                        <span class="font-medium">Reemplazar equipo</span>
+                                    </button>
+                                </div>
+                            </td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>

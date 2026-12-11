@@ -135,10 +135,10 @@ class LoginController extends Controller
                 $primero = $items->first();
 
                 return [
-                    'modulo'   => $modulo,
-                    'span'     => $primero->span,
-                    'url'      => $primero->url,
-                    'path'     => $primero->path,
+                    'modulo' => $modulo,
+                    'span' => $primero->span,
+                    'url' => $primero->url,
+                    'path' => $primero->path,
                     'permisos' => $items->pluck('permiso')
                         ->filter()
                         ->unique()

@@ -17,9 +17,13 @@
                                 {{ $especificacion->nombre }}
                             </label>
 
-                            <input type="text" wire:model="especificacionesEditadas.{{ $especificacion->id }}" placeholder="Especificacion">
-                            
-                            <button wire:click="asignarEspecificacion({{ $especificacion->id }})">Guardar</button>
+                            @if (in_array('asignar_informacion_a_equipos', $accesos[$index]['permisos']))
+                                <input type="text" wire:model="especificacionesEditadas.{{ $especificacion->id }}" placeholder="Especificacion">
+                                
+                                <button wire:click="asignarEspecificacion({{ $especificacion->id }})">Guardar</button>
+                            @else
+                                <input type="text" wire:model="especificacionesEditadas.{{ $especificacion->id }}" placeholder="Especificacion" disabled>
+                            @endif
                         </div>
                     @empty
                         <p>No hay especificaciones creadas para este laboratorio.</p>

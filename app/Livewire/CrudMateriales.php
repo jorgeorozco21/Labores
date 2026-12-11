@@ -23,7 +23,6 @@ class CrudMateriales extends Component
     public $buscador = '';
     public $filtroTipoPrestamo = '';
     public $filtroTipoDevolucion = '';
-    public $vistaCompleta;
 
     // Campos Formularios
     public $idMaterial;
@@ -46,8 +45,6 @@ class CrudMateriales extends Component
 
     public function mount()
     {
-        $this->vistaCompleta = Request::routeIs('admin.materiales');
-
         $this->admin = 
             DB::table('usuarios as u')
             ->select(
