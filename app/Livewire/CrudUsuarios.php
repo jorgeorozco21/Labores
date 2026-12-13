@@ -533,12 +533,12 @@ class CrudUsuarios extends Component
     public function mostrarHistorial($id)
     {
         $this->historialesPendientes = 
-            DB::table('historial_alumnos as ha')
+            DB::table('historial_usuarios as ha')
             ->whereRaw("CAST(ha.info_usuario->>'id' AS INTEGER) = ?",[$id])
             ->where('ha.estado','=','pendiente')
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))
-                    ->from('historial_alumnos as ha_dup')
+                    ->from('historial_usuarios as ha_dup')
                     ->whereColumn('ha_dup.id_solicitud','ha.id_solicitud')
                     ->whereColumn('ha_dup.id','!=','ha.id');
             })
@@ -546,7 +546,7 @@ class CrudUsuarios extends Component
         ;
 
         $this->historialesRecibidos = 
-            DB::table('historial_alumnos as ha_rec')
+            DB::table('historial_usuarios as ha_rec')
             ->whereRaw("CAST(ha_rec.info_usuario->>'id' AS INTEGER) = ?",[$id])
             ->where('ha_rec.estado','=','recibido')
             ->get()
@@ -565,7 +565,7 @@ class CrudUsuarios extends Component
     public function mostrarAuditorias($id)
     {
         $this->auditorias = 
-            DB::table("historial_alumnos as ha")
+            DB::table("historial_usuarios as ha")
             ->select(
                 'ha.info_auditoria',
                 'ha.created_at',

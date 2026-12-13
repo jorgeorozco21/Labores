@@ -9,7 +9,7 @@ class HistorialAlumno extends Model
 {
     use HasFactory;
 
-    protected $table = "historial_alumnos";
+    protected $table = "historial_usuarios";
 
     protected $fillable = [
         'id_solicitud',

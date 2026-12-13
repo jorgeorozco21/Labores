@@ -54,7 +54,7 @@ class SeleccionarTipoUsuario extends Component
 
     public function activarRoles($id)
     {
-        session()->forget('accesos');
+        session()->forget(['id_grupo','accesos']);
 
         $filas = 
             DB::table('grupo_accesos as ga')
@@ -93,6 +93,7 @@ class SeleccionarTipoUsuario extends Component
             ->toArray()
         ;
 
+        session()->put('id_grupo', $id);
         session()->put('accesos', $accesos);
 
         return redirect($accesos[0]['url']);

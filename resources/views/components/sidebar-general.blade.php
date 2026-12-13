@@ -1,6 +1,6 @@
 @props(['admin'])
 
-<aside id="sidebar" class="fixed md:relative inset-y-0 left-0 z-50 w-64 bg-white h-dvh flex flex-col border-r border-gray-100 transform sidebar-no-transition">
+<aside id="sidebar" wire:ignore class="fixed md:relative inset-y-0 left-0 z-50 w-64 bg-white h-dvh flex flex-col border-r border-gray-100 transform sidebar-no-transition">
     @php
         $accesos = session('accesos');
     @endphp
@@ -25,11 +25,15 @@
     </div>
 
     <nav class="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
-
         @foreach ($accesos as $acceso)
+            @php
+                $rutaLimpia = ltrim($acceso['url'], '/');
+                $estaActivo = $rutaLimpia !== '' && $rutaLimpia !== '#' ? (request()->is($rutaLimpia) || request()->is($rutaLimpia . '/*')) : false;
+            @endphp
+
             <a href="{{ url($acceso['url']) }}" title="{{ $acceso['span'] }}"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ request()->is($acceso['url']) ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                <svg class="w-5 h-5 shrink-0 {{ request()->is($acceso['url']) ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group {{ $estaActivo ? 'bg-[#F5F3FF] text-[#7B1FA3]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
+                <svg class="w-5 h-5 shrink-0 {{ $estaActivo ? 'text-[#7B1FA3]' : 'text-gray-400 group-hover:text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $acceso['path'] }}" />
                 </svg>
                 <span class="sidebar-text text-sm font-semibold">{{ $acceso['span'] }}</span>

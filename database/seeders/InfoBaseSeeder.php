@@ -199,6 +199,7 @@ class InfoBaseSeeder extends Seeder
                 'analisis_de_datos',
                 'historiales_usuarios',
                 'informes_de_laboratorios',
+                'configuracion_avanzada'
             ];
 
             $permisoIds = [];

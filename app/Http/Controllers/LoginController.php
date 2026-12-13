@@ -58,11 +58,11 @@ class LoginController extends Controller
         }
 
         $historiales = 
-            DB::table('historial_alumnos as ha')
+            DB::table('historial_usuarios as ha')
             ->whereRaw("CAST(ha.info_usuario->>'id' AS INTEGER) = ?", [$usuario->id])
             ->where('ha.estado','=','pendiente')
             ->whereNotExists(function ($query) {
-                $query->from('historial_alumnos as ha_dup')
+                $query->from('historial_usuarios as ha_dup')
                     ->whereColumn('ha_dup.id_solicitud', 'ha.id_solicitud')
                     ->where('ha_dup.id', '!=', DB::raw('ha.id'));
             })

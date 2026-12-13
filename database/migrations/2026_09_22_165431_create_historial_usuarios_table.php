@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('historial_alumnos', function (Blueprint $table) {
+        Schema::create('historial_usuarios', function (Blueprint $table) {
             $table->id();
             $table->string("id_solicitud");
             $table->jsonb("info_usuario");
@@ -28,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('historial_alumnos');
+        Schema::dropIfExists('historial_usuarios');
     }
 };

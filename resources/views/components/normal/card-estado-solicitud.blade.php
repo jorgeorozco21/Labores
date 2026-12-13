@@ -1,8 +1,8 @@
 @props(['solicitudes','solicitudes_eliminadas'])
-<div id="contenedor-solicitudes" class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-7xl mx-auto max-h-[calc(100dvh-250px)] overflow-y-auto no-scrollbar">
+<div id="contenedor-solicitudes" wire:poll.5s class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-7xl mx-auto max-h-[calc(100dvh-250px)] overflow-y-auto no-scrollbar">
 
     @foreach ($solicitudes_eliminadas as $solicitud)
-        <div data-id="{{ $solicitud->id }}" class="solicitud-eliminada bg-white p-6 rounded-[20px] border border-gray-100 shadow-sm flex w-full hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer">
+        <div wire:key="sol-elim-{{ $solicitud->id }}" wire:click="eliminarSolicitudEliminada({{ $solicitud->id }})" class="solicitud-eliminada bg-white p-6 rounded-[20px] border border-gray-100 shadow-sm flex w-full hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer">
             <div class="space-y-2 w-full">
                 <div class="flex justify-between w-full">
                     <h2 class="text-lg font-extrabold text-[#1e293b] tracking-tight">
@@ -34,7 +34,7 @@
 
     @foreach ($solicitudes as $solicitud)
         <!-- Card de la Solicitud -->
-        <div data-id="{{ $solicitud->id }}" data-estado="{{ $solicitud->estado }}" class="solicitud bg-white p-6 rounded-[20px] border border-gray-100 shadow-sm flex w-full hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer">
+        <div wire:key="sol-act-{{ $solicitud->id }}" wire:click="seleccionarSolicitud({{ $solicitud->id }}, @js($solicitud->estado), 'activa')" class="solicitud bg-white p-6 rounded-[20px] border {{ $solicitudSeleccionadaId === $solicitud->id && $tipoSolicitudSeleccionada === 'activa' ? 'border-[#7B1FA3] ring-2 ring-[#7B1FA3]/20' : 'border-gray-100' }} shadow-sm flex w-full hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 cursor-pointer">
             <div class="space-y-2 w-full">
                 <div class="flex justify-between w-full">
                     <h2 class="text-lg font-extrabold text-[#1e293b] tracking-tight">
