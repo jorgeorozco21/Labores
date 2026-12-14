@@ -125,7 +125,7 @@ class GenerarSolicitudesPrestamos extends Component
         ]);
     }
 
-    public function agregarMaterial(int|string $id, string $nombre, string $tipo, int $cantidadDisponible)
+    public function agregarMaterial(int|string $id, string $nombre, string $tipoPrestamo, string $tipoDevolucion, int $cantidadDisponible)
     {
         if ($cantidadDisponible <= 0){
             return;
@@ -135,12 +135,13 @@ class GenerarSolicitudesPrestamos extends Component
             $this->materialesSeleccionados[$id] = [
                 'id' => $id,
                 'nombre' => $nombre,
-                'tipo' => $tipo,
+                'tipo' => $tipoPrestamo,
+                'tipo_devolucion' => $tipoDevolucion,
                 'cantidad' => 1,
                 'cantidad_maxima' => $cantidadDisponible,
             ];
         }else{
-            if ($this->materialesSeleccionados[$id]['cantidad'] < $cantidadDisponible){
+            if ($this->materialesSeleccionados[$id]['cantidad'] < $cantidadDisponible && $this->materialesSeleccionados[$id]['tipo'] == 'prestamos por cantidad'){
                 $this->materialesSeleccionados[$id]['cantidad']++;
             }
             $this->materialesSeleccionados[$id]['cantidad_maxima'] = $cantidadDisponible;
@@ -199,6 +200,7 @@ class GenerarSolicitudesPrestamos extends Component
                 'id' => $m['id'],
                 'nombre' => $m['nombre'],
                 'cantidad' => $m['cantidad'],
+                'tipo_devolucion' => $m['tipo_devolucion']
             ];
         }, $this->materialesSeleccionados));
 
@@ -219,6 +221,9 @@ class GenerarSolicitudesPrestamos extends Component
                     $inventario = Inventario::where('id', $material['id'])->where('id_laboratorio', $this->idLaboratorio)->lockForUpdate()->first();
 
                     $inventario->cantidad_disponible -= $material['cantidad'];
+
+                    if ($material['tipo_devolucion'] == 'consumible') $inventario->cantidad_total -= $material['cantidad'];
+                    
                     $inventario->save();
                 }
 

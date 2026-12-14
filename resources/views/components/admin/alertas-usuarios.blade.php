@@ -1,4 +1,4 @@
-<div class="fixed top-1 left-1/2 -translate-x-1/2 md:left-[57%] md:-translate-x-1/2 z-[100] w-full max-w-5xl px-4 space-y-3">
+<div class="fixed top-1 left-1/2 -translate-x-1/2 md:left-[57%] md:-translate-x-1/2 z-[200] w-full max-w-5xl px-4 space-y-3">
     @if ($errors->any())
         <div
             wire:key="flash-errors"

@@ -36,7 +36,7 @@
 
                     <button
                         type="button"
-                        wire:click="agregarMaterial({{ $material->id }}, @js($material->nombre), @js($material->tipo_prestamo), {{ (int) $material->cantidad_disponible }})"
+                        wire:click="agregarMaterial({{ $material->id }}, @js($material->nombre), @js($material->tipo_prestamo), @js($material->tipo_devolucion), {{ (int) $material->cantidad_disponible }})"
                         class="mt-6 w-full py-2 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors bg-[#7B1FA3] hover:bg-[#6A1B8E] text-white cursor-pointer">
                         <span class="text-lg">+</span> Añadir
                     </button>
