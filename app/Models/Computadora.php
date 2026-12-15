@@ -25,4 +25,9 @@ class Computadora extends Model
     {
         return $this->hasMany(EspecificacionComputo::class, 'id_computadora');
     }
+
+    public function historialBajas()
+    {
+        return $this->hasMany(HistorialBajasEquiposComputo::class, 'id_computadora');
+    }
 }

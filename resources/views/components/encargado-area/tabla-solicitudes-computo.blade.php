@@ -99,7 +99,7 @@
             <div class="relative w-full max-w-md bg-white rounded-[20px] shadow-2xl overflow-hidden transition-all duration-300 text-left">
                 <!-- Encabezado -->
                 <div class="bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-                    <h3 class="text-sm font-extrabold text-black tracking-wider uppercase">Motivo de la Solicitud</h3>
+                    <h3 class="text-sm font-extrabold text-black tracking-wider uppercase">Motivo del Reporte</h3>
                     <p class="text-[14px] font-mono text-gray-400 bg-gray-50 px-2 py-1 rounded-md" id="id-solicitud">#{{ $solicitudDescripcionId }}</p>
                 </div>
 

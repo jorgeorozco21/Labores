@@ -50,4 +50,9 @@ class Institucion extends Model
     {
         return $this->hasMany(AccesoOperaciones::class, 'id_institucion');
     }
+
+    public function reporteMaterial()
+    {
+        return $this->hasMany(ReporteMaterial::class, 'id_institucion');
+    }
 }

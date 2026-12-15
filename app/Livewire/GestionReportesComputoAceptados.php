@@ -118,6 +118,6 @@ class GestionReportesComputoAceptados extends Component
 
         });
 
-        session()->flash('success', "Solicitud #{$solicitudId} actualizada correctamente.");
+        session()->flash('success', "Reporte #{$solicitudId} actualizado correctamente.");
     }
 }

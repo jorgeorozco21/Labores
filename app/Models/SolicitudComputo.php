@@ -24,4 +24,8 @@ class SolicitudComputo extends Model
     public function computadora(){
         return $this->belongsTo(Computadora::class, 'id_computadora');
     }
+
+    public function baja(){
+        return $this->belongsTo(BajasEquiposComputo::class, 'id_reporte');
+    }
 }

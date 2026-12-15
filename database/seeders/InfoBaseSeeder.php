@@ -116,31 +116,31 @@ class InfoBaseSeeder extends Seeder
                 ],
                 'reportes_materiales' => [
                     'span' => 'Reportes Materiales',
-                    'url'  => '/usuario/reportes-materiales',
+                    'url'  => '/usuario/reportes-aceptados-materiales',
                     'path' => 'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
                     'orden' => 6
                 ],
                 'mantenimiento_equipos_computo' => [
                     'span' => 'Mantenimiento de Cómputo',
-                    'url'  => '/mantenimiento/computo',
+                    'url'  => '/usuario/reportes-computo',
                     'path' => 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
                     'orden' => 7
                 ],
                 'mantenimiento_materiales' => [
                     'span' => 'Mantenimiento de Materiales',
-                    'url'  => '/mantenimiento/materiales',
+                    'url'  => '/usuario/reportes-materiales',
                     'path' => 'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
                     'orden' => 8
                 ],
                 'dar_de_baja_equipos_de_computo' => [
                     'span' => 'Baja de Equipos de Cómputo',
-                    'url'  => '#',
+                    'url'  => '/usuario/dar-baja-equipos-computo',
                     'path' => 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
                     'orden' => 9
                 ],
                 'dar_de_baja_materiales' => [
                     'span' => 'Baja de Materiales',
-                    'url'  => '#',
+                    'url'  => '/usuario/dar-baja-materiales',
                     'path' => 'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
                     'orden' => 10
                 ],

@@ -23,4 +23,19 @@ class ReporteMaterial extends Model
     protected $casts = [
         "info_usuario" => "array"
     ];
+
+    public function baja()
+    {
+        return $this->belongsTo(BajasMateriales::class, 'id_reporte');
+    }
+
+    public function inventario()
+    {
+        return $this->belongTo(Inventario::class, 'id_inventario');
+    }
+
+    public function institucion()
+    {
+        return $this->belongsTo(Institucion::class, 'id_institucion');
+    }
 }

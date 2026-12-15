@@ -29,4 +29,14 @@ class Inventario extends Model
     public function laboratorio(){
         return $this->belongsTo(Laboratorio::class, "id_laboratorio");
     }
+
+    public function reporteMaterial()
+    {
+        return $this->hasMany(ReporteMaterial::class, 'id_inventario');
+    }
+
+    public function baja()
+    {
+        return $this->hasMany(HistorialBajasMateriales::class, 'id_inventario');
+    }
 }

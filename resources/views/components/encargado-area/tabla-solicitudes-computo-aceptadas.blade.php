@@ -1,5 +1,5 @@
 @props(['reportes'])
-<div class="bg-white rounded-[20px] border border-gray-100 shadow-sm overflow-hidden">
+<div wire:poll.5s class="bg-white rounded-[20px] border border-gray-100 shadow-sm overflow-hidden">
     <div class="overflow-x-auto overflow-y-auto max-h-[calc(100dvh-300px)] no-scrollbar">
         <table class="w-full text-left border-collapse min-w-[800px]">
             <!-- Encabezado de la Tabla -->
@@ -59,7 +59,7 @@
                         <!-- Estado de la Solicitud -->
                         <td class="px-6 py-4 text-center">
                             <div class="flex justify-center">
-                                @if ($reporte->estado == 'aceptada' || $reporte->estado == 'en proceso' || $reporte->estado == 'reprogramado')
+                                @if ($reporte->estado == 'aceptada' || $reporte->estado == 'en proceso' || $reporte->estado == 'reprogramado' || $reporte->estado == 'solicitar baja' || $reporte->estado == 'baja rechazada')
                                     <span class="px-3 py-1 text-[10px] bg-orange-50 text-orange-600 font-bold rounded-lg border border-orange-100 uppercase">
                                         {{ $reporte->estado }}
                                     </span>
@@ -79,7 +79,7 @@
                         
                         <td>
                             @if ($reporte->estado == 'reparado')
-                                <button type="button" wire:click="actualizarReporte({{ $reporte->id }},'reprogramado')" wire:confirm="¿Deseas reprogramar esta solicitud?" class="reportar flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition-all text-xs font-bold cursor-pointer">
+                                <button type="button" wire:click="actualizarReporte({{ $reporte->id }},'reprogramado')" wire:confirm="¿Deseas reprogramar este reporte?" class="reportar flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition-all text-xs font-bold cursor-pointer">
                                     Reprogramar
                                 </button>
                             @endif
@@ -100,7 +100,7 @@
             <div class="relative w-full max-w-md bg-white rounded-[20px] shadow-2xl overflow-hidden transition-all duration-300 text-left">
                 <!-- Encabezado -->
                 <div class="bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-                    <h3 class="text-sm font-extrabold text-black tracking-wider uppercase">Motivo de la Solicitud</h3>
+                    <h3 class="text-sm font-extrabold text-black tracking-wider uppercase">Motivo del Reporte</h3>
                     <p class="text-[14px] font-mono text-gray-400 bg-gray-50 px-2 py-1 rounded-md" id="id-solicitud">#{{ $solicitudDescripcionId }}</p>
                 </div>
 
