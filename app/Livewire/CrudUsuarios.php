@@ -568,6 +568,7 @@ class CrudUsuarios extends Component
             DB::table("historial_usuarios as ha")
             ->select(
                 'ha.info_auditoria',
+                'ha.info_usuario',
                 'ha.created_at',
                 'ha.estado'
             )

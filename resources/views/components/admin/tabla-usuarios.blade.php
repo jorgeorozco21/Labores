@@ -205,13 +205,12 @@
 
 @if ($modalAuditoria)
     <div id="auditoria-Modal" class="fixed inset-0 z-[150] overflow-y-auto">
-        <div id="fondo-auditoria" class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
+        <div wire:click="cerrarModalAuditorias" id="fondo-auditoria" class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"></div>
         
         <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
             <div class="relative transform overflow-hidden rounded-[20px] bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-[750px]">
                 <div class="bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                     <h3 class="text-sm font-extrabold text-black tracking-wider uppercase">Auditoría</h3>
-                    <p class="text-[14px] font-mono text-gray-400 bg-gray-50 px-2 py-1 rounded-md" id="id-auditoria">#</p>
                 </div>
 
                 <div class="p-6 w-full overflow-x-auto no-scrollbar">
@@ -251,7 +250,7 @@
 
                 <!-- Botón de Cerrar -->
                 <div class="bg-gray-50 px-6 py-4 flex justify-center border-t border-gray-50">
-                    <button id="cerrar-auditoria" type="button" 
+                    <button wire:click="cerrarModalAuditorias" id="cerrar-auditoria" type="button" 
                         class="px-10 py-2.5 bg-[#7B1FA3] text-white text-xs font-bold rounded-2xl hover:bg-[#6A1B8E] transition-all shadow-lg shadow-purple-100 active:scale-[0.98] cursor-pointer">
                         Cerrar
                     </button>

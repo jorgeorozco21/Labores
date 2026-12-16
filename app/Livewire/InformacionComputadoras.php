@@ -41,6 +41,15 @@ class InformacionComputadoras extends Component
     public $especificacionesComputadora = [];
     public $especificacionesEditadas = [];
 
+    // Modal Historial
+    public $modalHistorial = false;
+    public $registros;
+
+    // Modal baja
+    public $mostrarModalBaja = false;
+    public ?int $computadoraId = null;
+    public $motivoBaja = '';
+
     // Asignacion variable global
     public function mount($id)
     {
@@ -367,5 +376,84 @@ class InformacionComputadoras extends Component
         $fecha = date('Y_m_d_H_i_s');
 
         return Excel::download(new InformacionReportesComputoExport($this->id), 'informacion_computadoras_'.$nombreLaboratorio.'_'.$fecha.'.xlsx');
+    }
+
+    public function abrirModalHistorial($id)
+    {
+        $this->registros =
+            DB::table('historial_bajas_equipos_computo as h')
+            ->select(
+                'h.descripcion',
+                'h.created_at'
+            )
+            ->where('h.id_computadora','=',$id)
+            ->get()
+        ;
+
+        $this->modalHistorial = true;
+    }
+
+    public function cerrarModalHistorial()
+    {
+        $this->modalHistorial = false;
+    }
+
+    public function abrirModalBaja(int $computadoraId): void
+    {
+        $this->resetValidation('motivoBaja');
+        $this->motivoBaja = '';
+        $this->computadoraId = $computadoraId;
+        $this->mostrarModalBaja = true;
+    }
+
+    public function cerrarModalBaja(): void
+    {
+        $this->mostrarModalBaja = false;
+        $this->motivoBaja = '';
+        $this->computadoraId = null;
+        $this->resetValidation('motivoBaja');
+    }
+
+    public function solicitarBaja()
+    {
+        $this->validate([
+            'computadoraId' => ['required'],
+            'motivoBaja' => ['required', 'string', 'min:10', 'max:255'],
+        ], [
+            'motivoBaja.required' => 'Debes escribir el motivo de la baja.',
+            'motivoBaja.min' => 'Escribe al menos 10 caracteres para explicar el motivo.',
+            'motivoBaja.max' => 'El motivo no puede exceder los 255 caracteres.',
+        ]);
+
+        $computadoraId = (int)$this->computadoraId;
+        $motivo = $this->motivoBaja;
+        $procesado = false;
+
+        DB::transaction(function () use ($computadoraId, $motivo, &$procesado){
+
+            DB::table('historial_bajas_equipos_computo')->insert([
+                'id_computadora' => $computadoraId,
+                'descripcion' => $motivo,
+                'created_at' => now(),
+                'updated_at' => now()
+            ]);
+
+            $computadora = Computadora::findOrFail($computadoraId);
+
+            $computadora->estado = ($computadora->estado == 'activo')?'inactivo':'activo';
+
+            $computadora->save();
+
+            $procesado = true;
+        });
+
+        if (!$procesado){
+            session()->flash('error', "No se pudo procesar la baja.");
+            $this->cerrarModalBaja();
+            return;
+        }
+
+        $this->cerrarModalBaja();
+        session()->flash('success', "Baja realizada correctamente.");
     }
 }

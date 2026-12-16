@@ -380,142 +380,13 @@ Route::middleware('check.login')->group(function (){
         return view('Encargado_Area.solicitudes-pendientes' );
     })->name('solicitudes-pendientes');
 
-    Route::post('/usuario/actualizar-solicitudes', [AuditoriaController::class, 'store']);
-
     Route::get('/usuario/solicitudes-aceptadas', function(){    
         return view('Encargado_Area.solicitudes-aceptadas');
     })->name('solicitudes-aceptadas');
 
     Route::get('/usuario/historial-usuarios', function (){
-        $bloqueo =  
-            DB::table('configuracion_avanzada as ca')
-            ->select(
-                'ca.limite_bloqueo'
-            )
-            ->where('ca.id_institucion','=',session('id_institucion'))
-            ->first()
-        ;
-
-        $laboratorios = 
-            DB::table('laboratorios as l')
-            ->select(
-                'l.id',
-                'l.nombre'
-            )
-            ->where('l.id_institucion','=',session('id_institucion'))
-            ->where('l.tipo','=','prestamos')
-            ->get()
-        ;
-
-        $usuario = 
-            DB::table('usuarios as u')
-            ->select(
-                'u.id',
-                'u.nombre',
-                'u.email'
-            )   
-            ->where("u.id","=",session('id_usuario'))
-            ->first()
-        ;
-
-        $historiales = 
-            DB::table('historial_alumnos as ha')
-            ->join('laboratorios as l', function($join) {
-                $join->on(
-                    DB::raw("CAST(ha.info_usuario->>'idLaboratorio' AS INTEGER)"), 
-                    '=', 
-                    'l.id'
-                );
-            })
-            ->select(
-                'ha.id',
-                'ha.info_usuario',
-                'ha.info_material',
-                'ha.descripcion',
-                'ha.created_at',
-                DB::raw("(
-                    SELECT COUNT(*) 
-                    FROM historial_alumnos ha_sub 
-                    WHERE CAST(ha_sub.info_usuario->>'id' AS INTEGER) = CAST(ha.info_usuario->>'id' AS INTEGER)
-                    AND ha_sub.estado = 'pendiente'
-                    AND NOT EXISTS (
-                        SELECT 1 
-                        FROM historial_alumnos ha_sub_dup 
-                        WHERE ha_sub_dup.id_solicitud = ha_sub.id_solicitud 
-                        AND ha_sub_dup.id != ha_sub.id
-                    )
-                ) as total_usuario_pendientes")
-            )
-            ->where('ha.estado','=','pendiente')
-            ->where('l.id_institucion','=',session('id_institucion'))
-            ->whereNotExists(function ($query) {
-                $query->from('historial_alumnos as ha_dup')
-                    ->whereColumn('ha_dup.id_solicitud', 'ha.id_solicitud')
-                    ->where('ha_dup.id', '!=', DB::raw('ha.id'));
-            })
-            ->orderBy('ha.id','asc')
-            ->get()
-        ;
-
-        return view('Encargado_Area.historial-alumnos', compact('usuario','historiales','laboratorios','bloqueo'));
+        return view('Encargado_Area.historial-alumnos');
     });
-
-    Route::get('/api/usuario/historiales', function (Illuminate\Http\Request $request){
-        $query = 
-            DB::table('historial_alumnos as ha')
-            ->join('laboratorios as l', function($join) {
-                $join->on(
-                    DB::raw("CAST(ha.info_usuario->>'idLaboratorio' AS INTEGER)"), 
-                    '=', 
-                    'l.id'
-                );
-            })
-            ->select(
-                'ha.id',
-                'ha.info_usuario',
-                'ha.info_material',
-                'ha.descripcion',
-                'ha.created_at',
-                DB::raw("(
-                    SELECT COUNT(*) 
-                    FROM historial_alumnos ha_sub 
-                    WHERE CAST(ha_sub.info_usuario->>'id' AS INTEGER) = CAST(ha.info_usuario->>'id' AS INTEGER)
-                    AND ha_sub.estado = 'pendiente'
-                    AND NOT EXISTS (
-                        SELECT 1 
-                        FROM historial_alumnos ha_sub_dup 
-                        WHERE ha_sub_dup.id_solicitud = ha_sub.id_solicitud 
-                        AND ha_sub_dup.id != ha_sub.id
-                    )
-                ) as total_usuario_pendientes")
-            )
-            ->where('ha.estado','=','pendiente')
-            ->where('l.id_institucion','=',session('id_institucion'))
-            ->whereNotExists(function ($query) {
-                $query->from('historial_alumnos as ha_dup')
-                    ->whereColumn('ha_dup.id_solicitud', 'ha.id_solicitud')
-                    ->where('ha_dup.id', '!=', DB::raw('ha.id'));
-            })
-        ;
-
-        if ($request->filtro != "Sin Filtro"){
-            $query->where(DB::raw("ha.info_usuario->>'idLaboratorio'"), '=', $request->filtro);
-        }
-    
-        if ($request->texto) {
-            $query->where(function($q) use ($request) {
-                $term = '%' . $request->texto . '%';
-                $q->where(DB::raw("CAST(ha.id AS TEXT)"), 'ilike', $term)
-                ->orWhere(DB::raw("ha.info_usuario->>'nombre'"), 'ilike', $term);
-            });
-        }
-
-        $historiales = $query->orderBy('ha.id','asc')->get();
-
-        return response()->json($historiales);
-    });
-
-    Route::post('/actualizar-historial-alumno', [HistorialAlumnosController::class, 'store']);
     
     Route::get('/usuario/reportes-pendientes-computo', function(){
         return view('Encargado_Area.solicitudes-pendientes-computo');
@@ -533,13 +404,9 @@ Route::middleware('check.login')->group(function (){
         return view('Encargado_Mantenimiento.reportes');
     })->name('reportes');
 
-    Route::put('/usuario/editar-computadora-{id}', [ComputadoraController::class, 'sinFuncionamiento']);
-
     Route::get('/usuario/reportes-materiales', function(){
         return view('Encargado_Mantenimiento.reportes_materiales');
     })->name('reportes');
-
-    Route::post('/usuario/reporte-sin-funcionamiento', [AuditoriaReporteMaterialController::class, 'sinFuncionamiento']);
 
     Route::get('/usuario/dar-baja-equipos-computo', function(){
         return view('Paginas.dar-de-baja-equipos-computo');

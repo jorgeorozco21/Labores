@@ -41,6 +41,10 @@ class CrudInventario extends Component
     public $modalCargaMasiva = false;
     public $erroresExcel = [];
 
+    // Modal historial
+    public $modalHistorial = false;
+    public $registros;
+
     public function mount($id = null)
     {
         $this->id = $id;
@@ -426,5 +430,28 @@ class CrudInventario extends Component
     // Descarga archivo de carga masiva
     public function archivoCarga(){
         return Excel::download(new ArchivoInventarioExport, 'inventario.xlsx');
+    }
+
+    // Modal Historial
+    public function abrirModalHistorial($id)
+    {
+        $this->registros =
+            DB::table('historial_bajas_materiales as b')
+            ->select(
+                'b.descripcion',
+                'b.cantidad',
+                'b.created_at'
+            )
+            ->where('b.id_inventario','=',$id)
+            ->get()
+        ;
+
+        $this->modalHistorial = true;
+    }
+
+    public function cerrarModalHistorial()
+    {
+        $this->modalHistorial = false;
+        $this->registros = [];
     }
 }

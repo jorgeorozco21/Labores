@@ -8,6 +8,7 @@
                     <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Laboratorio</th>
                     <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Cantidad Disponible</th>
                     <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Cantidad Total</th>
+                    <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Historial Bajas</th>
                     @if ($laboratorio && (in_array('editar_inventario', $accesos[$index]['permisos']) || in_array('borrar_inventario', $accesos[$index]['permisos'])))
                         <th class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Acciones</th>
                     @endif
@@ -21,6 +22,18 @@
                         <td class="px-6 py-4 text-sm text-black font-medium text-center">{{ $inventario->nombreLaboratorio }}</td>
                         <td class="px-6 py-4 text-sm text-black font-medium text-center">{{ $inventario->cantidad_disponible }}</td>
                         <td class="px-6 py-4 text-sm text-black font-medium text-center">{{ $inventario->cantidad_total }}</td>
+                        <td class="px-6 py-4 justify-center">
+                            <div class="flex justify-center">
+                                <button type="button" wire:click="abrirModalHistorial({{ $inventario->id }})"
+                                    class="flex items-center gap-2 text-[#7B1FA3] hover:text-white transition-colors">
+                                    <div class="p-1.5 bg-purple-100 hover:bg-[#7B1FA3] rounded-lg">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                                        </svg>
+                                    </div>
+                                </button>
+                            </div>
+                        </td>
                         @if ($laboratorio && (in_array('editar_inventario', $accesos[$index]['permisos']) || in_array('borrar_inventario', $accesos[$index]['permisos'])))
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-center gap-2">
@@ -57,3 +70,66 @@
         {{ $inventarios->withQueryString()->links() }}
     </div>
 </div>
+
+@if ($modalHistorial)
+    <div id="historial-bajas-modal" class="fixed inset-0 z-[100] overflow-y-auto">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" wire:click="cerrarModalHistorial"></div>
+
+        <div class="flex min-h-full items-center justify-center p-4 sm:p-0">
+            <div class="relative w-full max-w-md bg-white rounded-[20px] shadow-2xl overflow-hidden transition-all duration-300" @click.stop>
+                <div class="bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-black tracking-wider uppercase">
+                        Historial de Bajas
+                    </h3>
+                </div>
+
+                <div class="px-6 py-6 max-h-[65vh] overflow-y-auto space-y-4">
+                    @forelse ($registros as $baja)
+                        <div class="p-4 bg-gray-50 border border-gray-100 rounded-[20px] shadow-inner space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                                        Cantidad
+                                    </p>
+                                    <p class="text-sm font-extrabold text-[#7B1FA3]">
+                                        {{ $baja->cantidad }}
+                                    </p>
+                                </div>
+
+                                <div class="text-right">
+                                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                                        Fecha
+                                    </p>
+                                    <p class="text-xs font-semibold text-gray-600">
+                                        {{ \Carbon\Carbon::parse($baja->created_at)->format('d/m/Y H:i') }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
+                                    Descripcion
+                                </p>
+                                <p class="text-sm text-gray-600 leading-relaxed break-words">
+                                    {{ $baja->descripcion }}
+                                </p>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="p-6 bg-gray-50 border border-gray-100 rounded-[20px] shadow-inner text-center">
+                            <p class="text-sm text-gray-500">
+                                No hay bajas registradas.
+                            </p>
+                        </div>
+                    @endforelse
+                </div>
+
+                <div class="bg-gray-50 px-6 py-5 flex justify-center">
+                    <button type="button" wire:click="cerrarModalHistorial" class="px-10 py-2 bg-[#7B1FA3] text-white text-xs font-bold rounded-2xl hover:bg-[#6A1B8E] transition-all shadow-lg shadow-purple-100 active:scale-[0.98]">
+                        Cerrar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+@endif
