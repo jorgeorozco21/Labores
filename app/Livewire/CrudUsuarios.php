@@ -134,6 +134,19 @@ class CrudUsuarios extends Component
             ->toArray()
         ;
 
+        $subPendientes = "(
+            SELECT COUNT(*)
+            FROM historial_usuarios ha
+            WHERE CAST(ha.info_usuario->>'id' AS INTEGER) = u.id
+            AND ha.estado = 'pendiente'
+            AND NOT EXISTS (
+                SELECT 1
+                FROM historial_usuarios ha_dup
+                WHERE ha_dup.id_solicitud = ha.id_solicitud
+                AND ha_dup.id != ha.id
+            )
+        )";
+
         $query =
             DB::table('usuarios as u')
             ->leftJoin('grupo_usuarios as gu','gu.id_usuario','=','u.id')
@@ -142,7 +155,8 @@ class CrudUsuarios extends Component
                 'u.id',
                 'u.nombre_usuario',
                 'u.email',
-                'u.nombre'
+                'u.nombre',
+                DB::raw("{$subPendientes} as historiales_pendientes")
             )
             ->where('u.id_institucion','=',$idInstitucion)
             ->when(!empty($adminsGlobalesIds), function ($q) use ($adminsGlobalesIds){
