@@ -1,22 +1,9 @@
 <?php
 
 use App\Http\Controllers\AnalisisDatosController;
-use App\Http\Controllers\AuditoriaController;
-use App\Http\Controllers\AuditoriaComputoController;
-use App\Http\Controllers\AuditoriaReporteMaterialController;
-use App\Http\Controllers\CargaUsuariosController;
-use App\Http\Controllers\ComputadoraController;
-use App\Http\Controllers\GrupoController;
-use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\InstitucionesController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\LoginController;
-use App\Http\Controllers\ReporteMaterialController;
-use App\Http\Controllers\SolicitudEliminadaController;
-use App\Http\Controllers\SolicitudesComputoController;
-use App\Http\Controllers\SolicitudesController;
-use App\Http\Controllers\ConfiguracionAvanzadaController;
-use App\Http\Controllers\HistorialAlumnosController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -421,138 +408,13 @@ Route::middleware('check.login')->group(function (){
     })->name('seleccionar-perfil');
     
     Route::get('/perfil', function(){
-        $datos = [];
-
-        if (session("tipo") != "labores"){
-            $datos['usuario'] = 
-                DB::table('usuarios as u')
-                ->join('instituciones as i','i.id','=','u.id_institucion')
-                ->select(
-                    'u.id',
-                    'u.nombre_usuario',
-                    'u.nombre',
-                    'u.email',
-                    'u.normal',
-                    'i.nombre as nombreInstitucion'
-                )
-                ->where('u.id','=',session('id_usuario'))
-                ->first()
-            ;
-        }else{
-            $datos['usuario'] = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.id',
-                    'u.nombre_usuario',
-                    'u.nombre',
-                    'u.email',
-                    'u.normal',
-                )
-                ->where('u.id','=',session('id_usuario'))
-                ->first()
-            ;
-        }
-    
-        if ($datos['usuario']->normal == '1'){
-            $datos['grupo'] = 
-                DB::table('usuarios as u')
-                ->join('grupos as g','g.id','=','u.id_grupo')
-                ->select(
-                    'g.grado',
-                    'g.grupo',
-                    'g.nombre',
-                    'g.turno'
-                )
-                ->where('u.id','=',session('id_usuario'))
-                ->first()
-            ;
-        }
-    
-        $historial = [];
-        if (session('tipo') == 'admin' || session('tipo') == 'labores'){
-            $admin = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.nombre_usuario',
-                    'u.email'
-                )
-                ->where('u.id','=',session('id_usuario'))
-                ->first()
-            ;
-    
-            return view('Paginas.perfil', compact('datos','admin'));
-        }else{
-            $historial['recibidos'] = 
-                DB::table('historial_alumnos as ha')
-                ->join('laboratorios as l', function($join) {
-                    $join->on(
-                        DB::raw("CAST(ha.info_usuario->>'idLaboratorio' AS INTEGER)"), 
-                        '=', 
-                        'l.id'
-                    );
-                })
-                ->select(
-                    'ha.id',
-                    'ha.info_material',
-                    'ha.descripcion',
-                    'ha.created_at'
-                )
-                ->where('ha.estado','=','recibido')
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->orderBy('ha.id','asc')
-                ->get()
-            ;
-
-            $historial['pendientes'] = 
-                DB::table('historial_alumnos as ha')
-                ->join('laboratorios as l', function($join) {
-                    $join->on(
-                        DB::raw("CAST(ha.info_usuario->>'idLaboratorio' AS INTEGER)"), 
-                        '=', 
-                        'l.id'
-                    );
-                })
-                ->select(
-                    'ha.id',
-                    'ha.info_material',
-                    'ha.descripcion',
-                    'ha.created_at',
-                    DB::raw("(
-                        SELECT COUNT(*) 
-                        FROM historial_alumnos ha_sub 
-                        WHERE CAST(ha_sub.info_usuario->>'id' AS INTEGER) = CAST(ha.info_usuario->>'id' AS INTEGER)
-                        AND ha_sub.estado = 'pendiente'
-                        AND NOT EXISTS (
-                            SELECT 1 
-                            FROM historial_alumnos ha_sub_dup 
-                            WHERE ha_sub_dup.id_solicitud = ha_sub.id_solicitud 
-                            AND ha_sub_dup.id != ha_sub.id
-                        )
-                    ) as total_usuario_pendientes")
-                )
-                ->where('ha.estado','=','pendiente')
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->whereNotExists(function ($query) {
-                    $query->from('historial_alumnos as ha_dup')
-                        ->whereColumn('ha_dup.id_solicitud', 'ha.id_solicitud')
-                        ->where('ha_dup.id', '!=', DB::raw('ha.id'));
-                })
-                ->orderBy('ha.id','asc')
-                ->get()
-            ;
-        }
-    
-        return view('Paginas.perfil', compact('datos', 'historial'));
+        return view('Paginas.perfil');
     })->name('perfil');
-    
-    Route::post('/perfil/cambiar-contrasena', [UsuarioController::class, 'actualizarContrasena']);
-
-    Route::get('/activar-rol/{rol}', [LoginController::class, 'activarRol'])->name('activar.rol');
 });
 
 Route::get('/', function () {
-    session()->forget(['id_usuario', 'id_institucion']);
-    
+    session()->flush();
+    session()->regenerate();
     return view('Paginas.pagina-principal');
 })->name('pagina-principal');
 

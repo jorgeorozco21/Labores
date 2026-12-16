@@ -1,4 +1,4 @@
-@props(['datos'])
+@props(['usuario','grupos'])
 
 <div class="max-w-8xl mx-auto bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-6 mb-8 border-b border-gray-100 gap-4">
@@ -22,7 +22,7 @@
                 <div class="space-y-1.5">
                     <label class="block text-sm font-bold text-gray-600">Nombre Completo</label>
                     <div class="relative">
-                        <input type="text" value="{{ $datos['usuario']->nombre }}" disabled
+                        <input type="text" value="{{ $usuario->nombre }}" disabled
                             class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-bold text-gray-700 border border-gray-200 cursor-not-allowed select-none">
                     </div>
                 </div>
@@ -31,7 +31,7 @@
                 <div class="space-y-1.5">
                     <label class="block text-sm font-bold text-gray-600">Nombre de Usuario</label>
                     <div class="relative">
-                        <input type="text" value="{{ $datos['usuario']->nombre_usuario }}" disabled
+                        <input type="text" value="{{ $usuario->nombre_usuario }}" disabled
                             class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-bold text-gray-700 border border-gray-200 cursor-not-allowed select-none">
                     </div>
                 </div>
@@ -40,7 +40,7 @@
                 <div class="space-y-1.5">
                     <label class="block text-sm font-bold text-gray-600">Correo Electrónico</label>
                     <div class="relative">
-                        <input type="email" value="{{ $datos['usuario']->email }}" disabled
+                        <input type="email" value="{{ $usuario->email }}" disabled
                             class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-bold text-gray-700 border border-gray-200 cursor-not-allowed select-none">
                     </div>
                 </div>
@@ -49,36 +49,30 @@
                 <div class="space-y-1.5">
                     <label class="block text-sm font-bold text-gray-600">Escuela / Institución</label>
                     <div class="relative">
-                        <input type="text" value="{{ $datos['usuario']->nombreInstitucion }}" disabled
+                        <input type="text" value="{{ $usuario->nombreInstitucion }}" disabled
                             class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-bold text-gray-700 border border-gray-200 cursor-not-allowed select-none">
                     </div>
                 </div>
+            </div>
 
-                @if (isset($datos['grupo']) && $datos['grupo'])
-                    <!-- Grado/Grupo -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-bold text-gray-600">Grado / Grupo</label>
-                        <input type="text" value="{{ $datos['grupo']->grado }} {{ $datos['grupo']->grupo }}" disabled
-                            class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-bold text-gray-700 border border-gray-200 cursor-not-allowed select-none">
-                    </div>  
-
-                    <!-- Especialidad -->
-                    <div class="space-y-1.5">
-                        <label class="block text-sm font-bold text-gray-600">Especialidad / Turno</label>
-                        <input type="text" value="{{ $datos['grupo']->nombre }} - {{ $datos['grupo']->turno }}" disabled
-                            class="w-full bg-gray-50/80 px-4 py-2.5 rounded-xl text-sm font-bold text-gray-700 border border-gray-200 cursor-not-allowed select-none">
-                    </div>
-                @endif
+            <div class="space-y-1.5">
+            <label class="block text-sm font-bold text-gray-600">Grupos</label>
+                <div class="relative">
+                    <ul>
+                        @foreach ($grupos as $g)
+                            <li>{{ $g->nombre }}</li>
+                        @endforeach
+                    </ul>
+                </div>
             </div>
         </div>
     @endif
 
-    <form method="POST" onsubmit="return confirm('¿Estás seguro de que deseas cambiar la contraseña?')" action="{{ url('/perfil/cambiar-contrasena') }}" 
-        class="bg-gray-50/50 p-4 rounded-2xl border border-gray-100/80">
-        @csrf
-        
+    <form wire:submit="cambiarContrasena" class="bg-gray-50/50 p-4 rounded-2xl border border-gray-100/80">
         <h2 class="text-sm font-bold text-[#7B1FA3] uppercase tracking-wider mb-4 flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
             Seguridad y Contraseña
         </h2>
 
@@ -86,29 +80,35 @@
             <!-- Contraseña Actual -->
             <div class="space-y-1.5">
                 <label class="block text-sm font-bold text-gray-700">Contraseña Actual</label>
-                <input type="password" name="contrasenaActual" required placeholder="••••••••"
-                    class="w-full bg-white px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all shadow-xs">
+                <input type="password" wire:model="contrasenaActual" placeholder="••••••••" class="w-full bg-white px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all shadow-xs">
+                @error('contrasenaActual')
+                    <p class="text-xs text-red-600 font-medium">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Nueva Contraseña -->
             <div class="space-y-1.5">
                 <label class="block text-sm font-bold text-gray-700">Nueva Contraseña</label>
-                <input type="password" name="nuevaContrasena" required placeholder="••••••••"
-                    class="w-full bg-white px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all shadow-xs">
+                <input type="password" wire:model="nuevaContrasena" placeholder="••••••••" class="w-full bg-white px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all shadow-xs">
+                @error('nuevaContrasena')
+                    <p class="text-xs text-red-600 font-medium">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Repetir Nueva Contraseña -->
             <div class="space-y-1.5">
                 <label class="block text-sm font-bold text-gray-700">Confirmar Contraseña</label>
-                <input type="password" name="validarContrasena" required placeholder="••••••••"
-                    class="w-full bg-white px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all shadow-xs">
+                <input type="password" wire:model="validarContrasena" placeholder="••••••••" class="w-full bg-white px-4 py-2.5 rounded-xl text-sm font-medium text-gray-800 border border-gray-200 focus:border-[#7B1FA3] focus:ring-2 focus:ring-purple-100 focus:outline-none transition-all shadow-xs">
+                @error('validarContrasena')
+                    <p class="text-xs text-red-600 font-medium">{{ $message }}</p>
+                @enderror
             </div>
         </div>
 
         <div class="flex justify-center">
-            <button type="submit" class="inline-flex items-center gap-2 bg-[#7B1FA3] hover:bg-[#6A1B8E] text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm active:scale-95 cursor-pointer">
+            <button type="submit" wire:confirm="¿Estás seguro de que deseas cambiar la contraseña?" wire:loading.attr="disabled" wire:target="cambiarContrasena" class="inline-flex items-center gap-2 bg-[#7B1FA3] hover:bg-[#6A1B8E] disabled:opacity-50 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm active:scale-95 cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                 </svg>
                 Actualizar Contraseña
             </button>
