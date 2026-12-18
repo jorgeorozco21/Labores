@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckAccesoRuta
@@ -26,7 +27,11 @@ class CheckAccesoRuta
         $tieneAcceso = collect($accesos)->contains(function ($acceso) use ($urlActual) {
             $urlPermitida = '/' . trim($acceso['url'] ?? '', '/');
 
-            return $urlActual === $urlPermitida;
+            if ($urlActual === $urlPermitida){
+                return true;
+            }
+
+            return Str::startsWith($urlActual, $urlPermitida . '/');
         });
 
         if (!$tieneAcceso){

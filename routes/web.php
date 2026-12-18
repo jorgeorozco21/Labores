@@ -272,7 +272,7 @@ Route::middleware('check.login')->group(function (){
             return view('Admin.Informes.informacion_computadoras', compact('id'));
         });
 
-        Route::get('/admin/informes-inventario/laboratorios/{id}-laboratorio-normal', function($id){
+        Route::get('/admin/informes/laboratorios/{id}-laboratorio-normal', function($id){
             return view('Admin.Informes.inventarios', compact('id'));
         });
 
@@ -285,63 +285,9 @@ Route::middleware('check.login')->group(function (){
         });
 
         Route::get('/admin/analisis-datos', function (){
-            $admin = 
-                DB::table('usuarios as u')
-                ->select(
-                    'u.nombre_usuario',
-                    'u.email'
-                )
-                ->where('u.id','=',session('id_usuario'))
-                ->first()
-            ;
-
             return view('Admin.Analisis_Datos.indexAnalisis', compact('admin'));
         });
-
-        Route::get('/admin/analisis-datos/laboratorios-computo', function(){
-            $laboratorios = 
-                DB::table('laboratorios as l')
-                ->select(
-                    'l.id',
-                    'l.nombre'
-                )
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->where('l.tipo','=','computo')
-                ->get();
-            ;
-
-            return response()->json($laboratorios);
-        });
-
-        Route::get('/admin/analisis-datos/laboratorios-prestamos', function(){
-            $laboratorios = 
-                DB::table('laboratorios as l')
-                ->select(
-                    'l.id',
-                    'l.nombre'
-                )
-                ->where('l.id_institucion','=',session('id_institucion'))
-                ->where('l.tipo','=','prestamos')
-                ->get();
-            ;
-
-            return response()->json($laboratorios);
-        });
-
-        Route::post('/admin/analisis-datos/errores-computo', [AnalisisDatosController::class, 'erroresComunesComputo']);
-        Route::post('/admin/analisis-datos/computadoras-inactivas', [AnalisisDatosController::class, 'laboratoriosConMasComputadorasInactivas']);
-        Route::post('/admin/analisis-datos/estados-computadoras', [AnalisisDatosController::class, 'estadosComputadoras']);
-        Route::post('/admin/analisis-datos/distribucion-materiales', [AnalisisDatosController::class, 'distribucionMateriales']);
-        Route::post('/admin/analisis-datos/materiales-mas-reportes', [AnalisisDatosController::class, 'materialesConMasReportes']);
-        Route::post('/admin/analisis-datos/distribucion-tipos-usuario', [AnalisisDatosController::class, 'distribucionTiposUsuario']);
-        Route::post('/admin/analisis-datos/distribucion-tipos-laboratorios', [AnalisisDatosController::class, 'distribucionTiposLaboratorios']);
-        Route::post('/admin/analisis-datos/distribucion-equipos-computo', [AnalisisDatosController::class, 'cantidadEquiposComputo']);
-        Route::post('/admin/analisis-datos/laboratorios-mas-menos-solicitudes', [AnalisisDatosController::class, 'laboratoriosPrestamosMasMenosSolicitudes']);
-        Route::post('/admin/analisis-datos/laboratorios-mas-menos-reportes', [AnalisisDatosController::class, 'laboratoriosComputoMasMenosSolicitudes']);
-        Route::post('/admin/analisis-datos/materiales-mas-menos-solicitados', [AnalisisDatosController::class, 'materialesMasMenosSolicitados']);
-        Route::post('/admin/analisis-datos/materiales-mas-menos-solicitados-laboratorio', [AnalisisDatosController::class, 'materialesMasMenosSolicitadosLaboratorio']);
-        Route::post('/admin/analisis-datos/computadoras-mas-fallas', [AnalisisDatosController::class, 'computadorasMasFallas']);
-
+        
         Route::get('/admin/configuracion-avanzada', function (){
             return view('Admin.Configuracion_Avanzada.index');
         })->name('admin.configuracionAvanzada.index');
