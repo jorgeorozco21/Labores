@@ -72,18 +72,18 @@
 <script>
     let graficaPastel;
 
-    function toggleGrafica() {
+    function toggleGrafica(){
     const modal = document.getElementById('modal-grafica');
 
     modal.classList.toggle('hidden');
     modal.classList.toggle('flex');
 
-    setTimeout(() => {
+    setTimeout(() =>{
         window.dispatchEvent(new Event('resize'));
     }, 200);
 }
 
-    document.addEventListener("DOMContentLoaded", function() {
+    document.addEventListener("DOMContentLoaded", function(){
         const datosParaGrafico = {
             series: @json($computadoras->pluck('cantidad')),
             labels: @json($computadoras->pluck('estado'))
@@ -128,9 +128,9 @@
             ]
         };
 
-        if (graficaPastel) {
+        if (graficaPastel){
             graficaPastel.updateOptions(opciones);
-        } else {
+        }else{
             graficaPastel = new ApexCharts(
                 document.getElementById("grafica-pastel"),
                 opciones
