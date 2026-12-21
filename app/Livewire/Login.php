@@ -150,6 +150,7 @@ class Login extends Component
 
             session([
                 'admin' => true,
+                'id_grupo' => $grupoAdmin->id,
                 'accesos' => $accesos,
             ]);
 

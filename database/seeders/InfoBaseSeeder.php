@@ -231,8 +231,9 @@ class InfoBaseSeeder extends Seeder
             $accesoAdmin = AccesoOperaciones::create([
                 'nombre' => 'Admin',
                 'descripcion' => 'Permisos base para administradores de institución',
-                'id_institucion' => null,
-            ]);
+                'id_grupo_creador' => null,
+                'id_institucion' => null
+            ]); 
 
             foreach ($permisosAdminIds as $permisoId){
                 AccesoPermiso::firstOrCreate([

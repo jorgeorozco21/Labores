@@ -12,6 +12,7 @@ class DarDeBajaEquiposComputo extends Component
     public $filtro = 'Sin Filtro';
     public $buscador = '';
     public $esComputo = false;
+    public $laboratoriosPermitidos;
 
     // Modal descripcion
     public $mostrarModalDescripcion = false;
@@ -20,6 +21,13 @@ class DarDeBajaEquiposComputo extends Component
 
     public function mount()
     {
+        $this->laboratoriosPermitidos = 
+            DB::table('grupo_laboratorios as gl')
+            ->where('gl.id_grupo','=',session('id_grupo'))
+            ->pluck('gl.id_laboratorio')
+            ->toArray()
+        ;
+
         $this->laboratorios = 
             DB::table('laboratorios as l')
             ->select(
@@ -28,6 +36,7 @@ class DarDeBajaEquiposComputo extends Component
             )
             ->where('l.id_institucion','=',session('id_institucion'))
             ->whereIn('l.tipo',['computo','mixto'])
+            ->whereIn('l.id',$this->laboratoriosPermitidos)
             ->get()
         ;
     }
@@ -57,6 +66,7 @@ class DarDeBajaEquiposComputo extends Component
                     $q->whereRaw('CAST(c.numero_computadora AS TEXT) ILIKE ?', ['%'.$this->buscador.'%']);
                 })
             )
+            ->whereIn('l.id',$this->laboratoriosPermitidos)
             ->get()
         ;
 

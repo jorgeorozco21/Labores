@@ -13,6 +13,7 @@ class GestionMantenimientoReportesComputo extends Component
     public $filtroTipo = 'Sin Filtro';
     public $buscador = '';
     public $esComputo = true;
+    public $laboratoriosPermitidos;
 
     // Modal descripcion
     public $mostrarModalDescripcion = false;
@@ -26,6 +27,13 @@ class GestionMantenimientoReportesComputo extends Component
 
     public function mount()
     {
+        $this->laboratoriosPermitidos = 
+            DB::table('grupo_laboratorios as gl')
+            ->where('gl.id_grupo','=',session('id_grupo'))
+            ->pluck('gl.id_laboratorio')
+            ->toArray()
+        ;
+
         $this->laboratorios = 
             DB::table('laboratorios as l')
             ->select(
@@ -34,6 +42,7 @@ class GestionMantenimientoReportesComputo extends Component
             )
             ->where('l.id_institucion','=',session('id_institucion'))
             ->whereIn('l.tipo',['computo','mixto'])
+            ->whereIn('l.id',$this->laboratoriosPermitidos)
             ->get()
         ;
     }
@@ -73,6 +82,7 @@ class GestionMantenimientoReportesComputo extends Component
                         ->orWhereRaw('CAST(c.numero_computadora AS TEXT) ILIKE ?', ['%'.$this->buscador.'%']);
                 })
             )
+            ->whereIn('l.id',$this->laboratoriosPermitidos)
             ->orderByDesc('s.created_at')
             ->get()
         ;

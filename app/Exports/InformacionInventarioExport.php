@@ -13,12 +13,16 @@ class InformacionInventarioExport implements FromQuery, WithHeadings, WithMappin
 {
     protected $id;
     protected $tipo;
+    protected $laboratoriosPermitidos;
+    protected $esAdmin;
 
     // Recibimos el ID de la institución por el constructor para evitar usar session() directo aquí
-    public function __construct($tipo, $id)
+    public function __construct(string $tipo, int $id, array $laboratoriosPermitidos = [], bool $esAdmin = false)
     {
         $this->tipo = $tipo;
         $this->id = $id;
+        $this->laboratoriosPermitidos = $laboratoriosPermitidos;
+        $this->esAdmin = $esAdmin;
     }
 
     public function chunkSize(): int
@@ -31,9 +35,29 @@ class InformacionInventarioExport implements FromQuery, WithHeadings, WithMappin
     */
     public function query()
     {
-        $columna = '';
-        if ($this->tipo == 'institucion') $columna = 'l.id_institucion';
-        else $columna = 'i.id_laboratorio';
+        $query = $this->baseQuery();
+
+        if ($this->tipo == 'institucion'){
+            $query->where('l.id_institucion','=',$this->id);
+
+            if (!$this->esAdmin){
+                $query->whereIn('l.id', $this->laboratoriosPermitidos);
+            }
+
+            return $query;
+        }
+
+        $query->where('l.id','=',$this->id);
+
+        if (!$this->esAdmin && !empty($this->laboratoriosPermitidos)){
+            $query->whereIn('l.id', $this->laboratoriosPermitidos);
+        }
+
+        return $query;
+    }
+
+    private function baseQuery()
+    {
         return DB::table('inventarios as i')
             ->join('laboratorios as l','l.id','=','i.id_laboratorio')
             ->join('materiales as m','m.id','=','i.id_material')
@@ -43,7 +67,6 @@ class InformacionInventarioExport implements FromQuery, WithHeadings, WithMappin
                 'i.cantidad_disponible',
                 'i.cantidad_total'
             )
-            ->where($columna,'=',$this->id)
             ->orderBy('l.nombre','asc')
             ->orderBy('m.nombre','asc');
     }

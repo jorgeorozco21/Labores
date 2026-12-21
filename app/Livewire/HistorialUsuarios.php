@@ -13,6 +13,7 @@ class HistorialUsuarios extends Component
     public $filtro = 'Sin Filtro';
     public $buscador = '';
     public $esComputo = false;
+    public $laboratoriosPermitidos;
 
     // Modal materiales
     public $mostrarModalMateriales = false;
@@ -32,21 +33,33 @@ class HistorialUsuarios extends Component
 
         $this->limiteBloqueo = $configuracion->limite_bloqueo;
 
-        $this->laboratorios =
-            DB::table('laboratorios as l')
-            ->select(
-                'l.id',
-                'l.nombre'
-            )
-            ->where('l.id_institucion','=',session('id_institucion'))
-            ->whereIn('l.tipo',['prestamos','mixto'])
-            ->get()
+        $this->laboratoriosPermitidos = 
+            DB::table('grupo_laboratorios as gl')
+            ->where('gl.id_grupo','=',session('id_grupo'))
+            ->pluck('gl.id_laboratorio')
+            ->toArray()
         ;
+
+        $query =
+            DB::table("laboratorios as l")
+            ->select(
+                "l.id",
+                "l.nombre"
+            )
+            ->whereIn("l.tipo", ["prestamos", "mixto"])
+            ->where("l.id_institucion","=",session("id_institucion"))
+        ;
+
+        if (session('admin') != true){
+            $query->whereIn("l.id", $this->laboratoriosPermitidos);
+        }
+
+        $this->laboratorios = $query->orderBy("l.nombre","ASC")->orderBy("l.created_at","DESC")->get();
     }
 
     public function render()
     {
-        $historiales = 
+        $query = 
             DB::table('historial_usuarios as ha')
             ->join('laboratorios as l', function($join) {
                 $join->on(
@@ -88,9 +101,13 @@ class HistorialUsuarios extends Component
                 $q->where(DB::raw("CAST(ha.id AS TEXT)"),'ilike', '%'.$this->buscador.'%')
                     ->orWhere(DB::raw("ha.info_usuario->>'nombre'"),'ilike', '%'.$this->buscador.'%');
             })
-            ->orderByDesc('ha.created_at')
-            ->get()
         ;
+
+        if (session('admin') != true){
+            $query->whereIn('l.id',$this->laboratoriosPermitidos);
+        }
+
+        $historiales = $query->orderByDesc('ha.created_at')->get();
 
         return view('livewire.historial-usuarios', [
             'historiales' => $historiales

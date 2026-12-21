@@ -8,27 +8,24 @@ use Illuminate\Support\Facades\DB;
 class LaboratoriosInformes extends Component
 {
     // Globales
-    public $admin;
     public $buscador = '';
     public $filtro = 'Sin Filtro';
+    public $laboratoriosPermitidos;
 
     public function mount()
     {
-        $this->admin = 
-            DB::table('usuarios as u')
-            ->select(
-                'u.nombre_usuario',
-                'u.email'
-            )
-            ->where('u.id','=',session('id_usuario'))
-            ->first()
+        $this->laboratoriosPermitidos = 
+            DB::table('grupo_laboratorios as gl')
+            ->where('gl.id_grupo','=',session('id_grupo'))
+            ->pluck('gl.id_laboratorio')
+            ->toArray()
         ;
     }
 
     // Mandamos informacion que necesita la vista inicialmente y incluye el funcionamiento de los buscadores
     public function render()
     {
-        $laboratorios = 
+        $query = 
             DB::table('laboratorios as l')
             ->select(
                 'l.id',
@@ -44,10 +41,13 @@ class LaboratoriosInformes extends Component
             ->when($this->filtro && $this->filtro !== 'Sin Filtro', function($query) {
                 $query->where('l.tipo','=',$this->filtro);
             })
-            ->orderBy('l.tipo','asc')
-            ->orderBy('l.nombre','asc')
-            ->get()
         ;
+
+        if (session('admin') != true){
+            $query->whereIn('l.id' ,$this->laboratoriosPermitidos);
+        }
+
+        $laboratorios = $query->orderBy('l.tipo','asc')->orderBy('l.nombre','asc')->get();
 
         return view('livewire.laboratorios-informes', [
             'laboratorios' => $laboratorios

@@ -36,4 +36,8 @@ class Grupo extends Model
     public function grupoAccesos(){
         return $this->hasMany(GrupoAccesos::class, 'id_grupo');
     }
+
+    public function accesosOperaciones(){
+        return $this->hasMany(AccesoOperaciones::class, 'id_grupo_creador');
+    }
 }

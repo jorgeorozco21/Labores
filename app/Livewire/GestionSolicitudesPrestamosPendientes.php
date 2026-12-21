@@ -13,6 +13,7 @@ class GestionSolicitudesPrestamosPendientes extends Component
     public $buscador = '';
     public $infoUsuario = [];
     public $esComputo = false;
+    public $laboratoriosPermitidos;
 
     // Modal Materiales
     public $mostrarModalMateriales = false;
@@ -27,6 +28,13 @@ class GestionSolicitudesPrestamosPendientes extends Component
             'email' => session('email'),
         ];
 
+        $this->laboratoriosPermitidos = 
+            DB::table('grupo_laboratorios as gl')
+            ->where('gl.id_grupo','=',session('id_grupo'))
+            ->pluck('gl.id_laboratorio')
+            ->toArray()
+        ;
+
         $this->laboratorios = 
             DB::table('laboratorios as l')
             ->select(
@@ -34,6 +42,7 @@ class GestionSolicitudesPrestamosPendientes extends Component
                 'l.nombre'
             )
             ->where('l.id_institucion','=',session('id_institucion'))
+            ->whereIn('l.id',$this->laboratoriosPermitidos)
             ->whereIn('l.tipo', ['prestamos', 'mixto'])
             ->get()
         ;
@@ -68,6 +77,7 @@ class GestionSolicitudesPrestamosPendientes extends Component
                         ->orWhereRaw("s.info_usuario->>'nombre' ILIKE ?", '%'.$this->buscador.'%');
                 })
             )
+            ->whereIn('l.id',$this->laboratoriosPermitidos)
             ->orderByDesc('s.created_at')
             ->get();
 

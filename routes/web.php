@@ -195,6 +195,10 @@ Route::middleware('check.login')->group(function (){
             return view('Admin.Informes.laboratorios');
         });
 
+        Route::get('/admin/informes/laboratorios/inventario/{id}-laboratorio-normal', function($id){
+            return view('Admin.Informes.inventarios', compact('id'));
+        })->name('admin.inventario');
+
         Route::get('/admin/informes/laboratorios/{id}-laboratorio-computo/computadoras', function($id){
             return view('Admin.Informes.informacion_computadoras', compact('id'));
         });

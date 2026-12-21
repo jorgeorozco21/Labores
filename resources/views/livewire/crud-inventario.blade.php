@@ -3,7 +3,7 @@
     @include('admin.alertas-carga-masiva')
 
     <!-- Sidebar -->
-    @include('sidebar-general', ['admin' => $admin])
+    @include('sidebar-general')
 
     @php
         $accesos = session('accesos');

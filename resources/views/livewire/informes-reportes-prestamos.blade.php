@@ -1,6 +1,6 @@
 <div class="flex h-screen overflow-hidden">
     <!-- Sidebar -->
-    @include('sidebar-general', ['admin' => $admin])
+    @include('sidebar-general')
 
     @php
         $accesos = session('accesos');
@@ -26,7 +26,7 @@
             </div>
             
             <div class="flex relative gap-2 text-left">
-                <a href="{{ url('/admin/informes-inventario/laboratorios/'.$laboratorio->id.'-laboratorio-normal') }}"
+                <a href="{{ url('/admin/informes/laboratorios/inventario/'.$laboratorio->id.'-laboratorio-normal') }}"
                     class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white bg-[#7B1FA3] hover:bg-[#6A1B8E] active:scale-95 transition-colors">Inventarios</a>
                 <a href="{{ url('/admin/informes/laboratorios/'.$laboratorio->id.'-laboratorio-normal') }}"
                     class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white bg-[#7B1FA3] hover:bg-[#6A1B8E] active:scale-95 transition-colors">Materiales</a>

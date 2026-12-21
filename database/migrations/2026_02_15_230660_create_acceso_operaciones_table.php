@@ -15,10 +15,12 @@ return new class extends Migration
             $table->id();
             $table->string("nombre");
             $table->string("descripcion");
+            $table->unsignedBigInteger("id_grupo_creador")->nullable();
             $table->unsignedBigInteger("id_institucion")->nullable();
             $table->timestamps();
 
-            $table->foreign("id_institucion")->references("id")->on("instituciones")->onDelete("cascade")->onUpdate("cascade");
+            $table->foreign('id_grupo_creador')->references('id')->on('grupos')->onDelete('cascade')->onUpdate('cascade');
+            $table->foreign('id_institucion')->references('id')->on('instituciones')->onDelete('cascade')->onUpdate('cascade');
         });
     }
 

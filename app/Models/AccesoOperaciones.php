@@ -14,11 +14,12 @@ class AccesoOperaciones extends Model
     protected $fillable =  [ 
         "nombre",
         "descripcion",
+        "id_grupo_creador",
         "id_institucion"
     ];
 
-    public function institucion(){
-        return $this->belongsTo(Institucion::class, "id_institucion");
+    public function grupoCreador(){
+        return $this->belongsTo(Grupo::class, 'id_grupo_creador');
     }
 
     public function grupoAccesos(){
@@ -27,5 +28,9 @@ class AccesoOperaciones extends Model
 
     public function accesosPermiso(){
         return $this->hasMany(AccesoPermiso::class, "id_acceso");
+    }
+
+    public function institucion(){
+        return $this->belongsTo(Institucion::class, 'id_institucion');
     }
 }

@@ -26,6 +26,7 @@ class CrudInventario extends Component
     public $laboratorios;
     public $buscador;
     public $filtro;
+    public $laboratoriosPermitidos;
 
      // Campos formulario
     public $idInventario;
@@ -49,14 +50,11 @@ class CrudInventario extends Component
     {
         $this->id = $id;
 
-        $this->admin = 
-            DB::table('usuarios as u')
-            ->select(
-                'u.nombre_usuario',
-                'u.email'
-            )
-            ->where('u.id','=',session('id_usuario'))
-            ->first()
+        $this->laboratoriosPermitidos = 
+            DB::table('grupo_laboratorios as gl')
+            ->where('gl.id_grupo','=',session('id_grupo'))
+            ->pluck('gl.id_laboratorio')
+            ->toArray()
         ;
         
         $this->materiales = 
@@ -71,7 +69,7 @@ class CrudInventario extends Component
             ->get()
         ;
 
-        $this->laboratorios =
+        $query =
             DB::table("laboratorios as l")
             ->select(
                 "l.id",
@@ -79,10 +77,13 @@ class CrudInventario extends Component
             )
             ->whereIn("l.tipo", ["prestamos", "mixto"])
             ->where("l.id_institucion","=",session("id_institucion"))
-            ->orderBy("l.nombre","ASC")
-            ->orderBy("l.created_at","DESC")
-            ->get()
         ;
+
+        if (session('admin') != true){
+            $query->whereIn("l.id", $this->laboratoriosPermitidos);
+        }
+
+        $this->laboratorios = $query->orderBy("l.nombre","ASC")->orderBy("l.created_at","DESC")->get();
 
         if (!empty($id)){
             $this->laboratorio = 
@@ -100,7 +101,7 @@ class CrudInventario extends Component
 
     public function render()
     {
-        $inventarios = 
+        $query = 
             DB::table("inventarios as i")
             ->join("materiales as m","m.id","=","i.id_material")
             ->join("laboratorios as l","l.id","=","i.id_laboratorio")
@@ -127,12 +128,13 @@ class CrudInventario extends Component
             ->when($this->filtro && $this->filtro !== 'Sin Filtro', function($query) {
                 $query->where('i.id_laboratorio','=',$this->filtro);
             })
-            ->orderBy("l.nombre","ASC")
-            ->orderBy("m.nombre","ASC")
-            ->orderBy("i.created_at","DESC")
-            ->paginate(40)
-            ->withQueryString();
         ;
+
+        if (empty($this->id) && session('admin') != true){
+            $query->whereIn('l.id',$this->laboratoriosPermitidos);
+        }
+
+        $inventarios = $query->orderBy("l.nombre","ASC")->orderBy("m.nombre","ASC")->orderBy("i.created_at","DESC")->paginate(40)->withQueryString();
 
         return view('livewire.crud-inventario', [
             'inventarios' => $inventarios
@@ -418,13 +420,15 @@ class CrudInventario extends Component
     // Exportar informacion inventario
     public function exportarInventario()
     {
-        return Excel::download(new InformacionInventarioExport('institucion',session('id_institucion')), 'informacion_inventario.xlsx');
+        return Excel::download(new InformacionInventarioExport('institucion',session('id_institucion'),$this->laboratoriosPermitidos ?? [],
+        (bool) session('admin')), 'informacion_inventario.xlsx');
     }
 
     // Exportar informacion inventario laboratorio
     public function exportarInventarioLaboratorio($id)
     {
-        return Excel::download(new InformacionInventarioExport('laboratorio',$id), 'informacion_inventario.xlsx');
+        return Excel::download(new InformacionInventarioExport('laboratorio',$id,$this->laboratoriosPermitidos ?? [],
+        (bool) session('admin')), 'informacion_inventario.xlsx');
     }
 
     // Descarga archivo de carga masiva

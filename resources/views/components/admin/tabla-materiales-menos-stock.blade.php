@@ -1,6 +1,6 @@
 @props(['inventarios'])
 <h3 class="text-[16px] font-bold text-gray-800 leading-tight">Materiales con Menos Stock</h3>
-<div class="bg-white rounded-[20px] border border-gray-100 shadow-sm overflow-hidden">
+<div wire:poll.5s class="bg-white rounded-[20px] border border-gray-100 shadow-sm overflow-hidden">
     <div class="overflow-x-auto overflow-y-auto max-h-[calc(100dvh-150px)] no-scrollbar">
         <table class="w-full text-left border-collapse min-w-[800px]">
             <thead class="sticky top-0 z-10 bg-gray-50">

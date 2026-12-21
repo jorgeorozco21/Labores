@@ -17,8 +17,8 @@ return new class extends Migration
             $table->unsignedBigInteger('id_jerarquia_padre')->nullable();
             $table->timestamps();
 
-            $table->foreign('id_grupo')->references('id')->on('grupos');
-            $table->foreign('id_jerarquia_padre')->references('id')->on('jerarquia');
+            $table->foreign('id_grupo')->references('id')->on('grupos')->onDelete('cascade')->onUpdate('cascade');
+            $table->foreign('id_jerarquia_padre')->references('id')->on('jerarquia')->onDelete('cascade')->onUpdate('cascade');
         });
     }
 
@@ -27,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('jerarquias');
+        Schema::dropIfExists('jerarquia');
     }
 };

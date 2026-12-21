@@ -31,7 +31,6 @@ class CrudUsuarios extends Component
     public $gruposUsuarioIds = [];
     public $gruposPermitidosIds = [];
     public $esAdmin = false;
-    public $misAccesos = [];
     public $buscador = '';
     public $filtroGrupo = '';
 
@@ -75,49 +74,39 @@ class CrudUsuarios extends Component
         $idUsuarioSesion = session('id_usuario');
         $idInstitucion = session('id_institucion');
 
-        $this->admin =
-            DB::table('usuarios as u')
-            ->select(
-                'u.id',
-                'u.nombre_usuario',
-                'u.email',
-                'u.id_institucion'
-            )
-            ->where('u.id', '=', $idUsuarioSesion)
-            ->first();
+        $this->esAdmin = (bool) session('admin');
 
-        $this->gruposUsuarioIds =
+        $this->gruposUsuarioIds = 
             DB::table('grupo_usuarios')
-            ->where('id_usuario', '=', $idUsuarioSesion)
+            ->where('id_usuario', $idUsuarioSesion)
             ->pluck('id_grupo')
+            ->map(fn($id) => (int) $id)
             ->toArray();
 
-        $this->gruposPermitidosIds = $this->obtenerGruposDescendientes($this->gruposUsuarioIds);
-
-        $this->esAdmin = (session("admin")) ? true : false;
-
-        $this->misAccesos = $this->obtenerPermisosDeGrupos($this->gruposUsuarioIds);
-
-        $queryGrupos =
-            DB::table('grupos as g')
-            ->select(
-                'g.id',
-                'g.nombre'
-            )
-            ->where('g.id_institucion', '=', $idInstitucion);
-
-        if (!$this->esAdmin) {
-            $queryGrupos->whereIn('g.id', $this->gruposPermitidosIds);
+        if ($this->esAdmin) {
+            $this->gruposPermitidosIds = DB::table('grupos')
+                ->where('id_institucion', $idInstitucion)
+                ->pluck('id')
+                ->map(fn($id) => (int) $id)
+                ->toArray();
+        } else {
+            $this->gruposPermitidosIds = $this->obtenerGruposDescendientes([(int) session('id_grupo')]);
         }
 
-        $this->gruposDisponibles = $queryGrupos->orderBy('g.nombre', 'asc')->get();
+        $queryGrupos = DB::table('grupos as g')
+            ->select('g.id', 'g.nombre')
+            ->where('g.id_institucion', $idInstitucion)
+            ->whereIn('g.id', $this->gruposPermitidosIds)
+            ->where('g.id','!=',session('id_grupo'));
 
-        $this->bloqueo =
-            DB::table('configuracion_avanzada as ca')
+        $this->gruposDisponibles = $queryGrupos
+            ->orderBy('g.nombre')
+            ->get();
+
+        $this->bloqueo = DB::table('configuracion_avanzada as ca')
             ->select('ca.limite_bloqueo')
-            ->where('ca.id_institucion','=',$idInstitucion)
-            ->first()
-        ;
+            ->where('ca.id_institucion', $idInstitucion)
+            ->first();
     }
 
     public function render()
@@ -161,9 +150,6 @@ class CrudUsuarios extends Component
             ->where('u.id_institucion','=',$idInstitucion)
             ->when(!empty($adminsGlobalesIds), function ($q) use ($adminsGlobalesIds){
                 $q->whereNotIn('u.id',$adminsGlobalesIds);
-            })
-            ->when(!$this->esAdmin, function ($q){
-                $q->whereIn('gu.id_grupo',$this->gruposPermitidosIds);
             })
             ->when($this->filtroGrupo !== '', function ($q){
                 $q->whereExists(function ($sub) {
@@ -910,12 +896,18 @@ class CrudUsuarios extends Component
             return [];
         }
 
-        $todos = $gruposRaiz;
-        $frontera = $gruposRaiz;
+        $idInstitucion = session('id_institucion');
+        $todos = DB::table('grupos')
+            ->where('id_institucion', $idInstitucion)
+            ->whereIn('id', $gruposRaiz)
+            ->pluck('id')
+            ->map(fn($id) => (int) $id)
+            ->toArray();
+
+        $frontera = $todos;
 
         while (!empty($frontera)){
-            $jerarquiasPadre =
-                DB::table('jerarquia')
+            $jerarquiasPadre = DB::table('jerarquia')
                 ->whereIn('id_grupo', $frontera)
                 ->pluck('id')
                 ->toArray();
@@ -924,53 +916,25 @@ class CrudUsuarios extends Component
                 break;
             }
 
-            $hijos =
-                DB::table('jerarquia')
-                ->whereIn('id_jerarquia_padre', $jerarquiasPadre)
-                ->pluck('id_grupo')
-                ->filter()
+            $hijos = DB::table('jerarquia as j')
+                ->join('grupos as g', 'g.id', '=', 'j.id_grupo')
+                ->whereIn('j.id_jerarquia_padre', $jerarquiasPadre)
+                ->where('g.id_institucion', $idInstitucion)
+                ->pluck('j.id_grupo')
+                ->map(fn($id) => (int) $id)
                 ->unique()
                 ->diff($todos)
                 ->values()
                 ->toArray();
+
+            if (empty($hijos)){
+                break;
+            }
 
             $todos = array_merge($todos, $hijos);
             $frontera = $hijos;
         }
 
         return array_values(array_unique($todos));
-    }
-
-    private function obtenerPermisosDeGrupos(array $gruposIds): array
-    {
-        if (empty($gruposIds)){
-            return [];
-        }
-
-        $accesosIds =
-            DB::table('grupo_accesos')
-            ->whereIn('id_grupo',$gruposIds)
-            ->pluck('id_acceso')
-            ->unique()
-            ->toArray();
-
-        if (empty($accesosIds)){
-            return [];
-        }
-
-        $filas =
-            DB::table('accesos_permisos as ap')
-            ->join('permisos as p','p.id','=','ap.id_permiso')
-            ->select('p.modulo', 'p.permiso')
-            ->whereIn('ap.id_acceso',$accesosIds)
-            ->get()
-        ;
-
-        $resultado = [];
-        foreach ($filas as $fila){
-            $resultado[$fila->modulo][$fila->permiso] = true;
-        }
-
-        return $resultado;
     }
 }

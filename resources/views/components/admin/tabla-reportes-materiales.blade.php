@@ -1,5 +1,5 @@
 @props(['reportes', 'modalDescripcion', 'modalAuditorias'])
-<div class="bg-white rounded-[20px] border border-gray-100 shadow-sm overflow-hidden">
+<div wire:poll.5s class="bg-white rounded-[20px] border border-gray-100 shadow-sm overflow-hidden">
     <div class="overflow-x-auto no-scrollbar">
         <table class="w-full text-left border-collapse min-w-[800px]">
             <thead>
