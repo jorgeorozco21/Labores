@@ -18,7 +18,8 @@ class GenerarSolicitudesReportesLaboratorios extends Component
             ->select(
                 'l.id',
                 'l.nombre',
-                'l.tipo'
+                'l.tipo',
+                'l.slug'
             )
             ->where('gl.id_grupo','=',session('id_grupo'))
             ->when($this->buscador, function($query) {

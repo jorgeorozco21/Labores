@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string("tipo");
             $table->integer("cantidad_computadoras")->nullable();
             $table->unsignedBigInteger("id_institucion");
+            $table->string("slug")->unique();
             $table->timestamps();
 
             $table->foreign("id_institucion")->references("id")->on("instituciones")->onDelete("cascade")->onUpdate("cascade");

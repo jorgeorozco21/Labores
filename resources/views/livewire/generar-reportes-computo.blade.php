@@ -8,17 +8,17 @@
             <div class="flex items-center gap-4">
                 <div class="hidden md:flex justify-center gap-8 text-sm font-semibold self-stretch items-center">
                     @if ($laboratorio->tipo == 'prestamos' || $laboratorio->tipo == 'mixto')
-                        <a href="{{ url('/usuario/laboratorios/'.$laboratorio->id.'-laboratorio-prestamos') }}" class="transition-all {{ request()->is('*/solicitudes') ? 'text-[#7B1FA3] border-b-2 border-[#7B1FA3] pb-1' : 'text-gray-400 hover:text-[#7B1FA3] pb-[6px]' }}">
+                        <a href="{{ url("/usuario/laboratorios/{$laboratorio->slug}/laboratorio-prestamos") }}" class="transition-all {{ request()->is('*/solicitudes') ? 'text-[#7B1FA3] border-b-2 border-[#7B1FA3] pb-1' : 'text-gray-400 hover:text-[#7B1FA3] pb-[6px]' }}">
                             Materiales
                         </a>
                     @endif
                     @if ($laboratorio->tipo == 'mixto')
-                        <a href="{{ url('/usuario/laboratorios/'.$laboratorio->id.'-laboratorio-computo') }}" class="transition-all {{ request()->is('*/solicitudes') ? 'text-[#7B1FA3] border-b-2 border-[#7B1FA3] pb-1' : 'text-gray-400 hover:text-[#7B1FA3] pb-[6px]' }}">
+                        <a href="{{ url("/usuario/laboratorios/{$laboratorio->slug}/laboratorio-computo") }}" class="transition-all {{ request()->is('*/solicitudes') ? 'text-[#7B1FA3] border-b-2 border-[#7B1FA3] pb-1' : 'text-gray-400 hover:text-[#7B1FA3] pb-[6px]' }}">
                             Computo
                         </a>
                     @endif
                     @if ($laboratorio->tipo == 'prestamos' || $laboratorio->tipo == 'mixto')
-                        <a href="{{ url('/usuario/laboratorios/'.$laboratorio->id.'-solicitudes') }}" class="transition-all {{ request()->is('*/solicitudes') ? 'text-[#7B1FA3] border-b-2 border-[#7B1FA3] pb-1' : 'text-gray-400 hover:text-[#7B1FA3] pb-[6px]' }}">
+                        <a href="{{ url("/usuario/laboratorios/{$laboratorio->slug}/solicitudes") }}" class="transition-all {{ request()->is('*/solicitudes') ? 'text-[#7B1FA3] border-b-2 border-[#7B1FA3] pb-1' : 'text-gray-400 hover:text-[#7B1FA3] pb-[6px]' }}">
                             Solicitudes
                         </a>
                     @endif

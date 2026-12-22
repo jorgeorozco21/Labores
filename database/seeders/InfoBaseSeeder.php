@@ -146,7 +146,7 @@ class InfoBaseSeeder extends Seeder
                 ],
                 'analisis_de_datos' => [
                     'span' => 'Análisis de Datos',
-                    'url'  => 'admin/analisis-datos',
+                    'url'  => '/admin/analisis-datos',
                     'path' => 'M4 20h16M7 14v6m5-11v11m5-5v5',
                     'orden' => 20
                 ],

@@ -30,22 +30,13 @@ class InformesSolicitudesPrestamos extends Component
     {
         $this->id = $id;
 
-        $this->admin = 
-            DB::table('usuarios as u')
-            ->select(
-                'u.nombre_usuario',
-                'u.email'
-            )
-            ->where('u.id','=',session('id_usuario'))
-            ->first()
-        ;
-
         $this->laboratorio = 
             DB::table('laboratorios as l')
             ->select(
                 'l.id',
                 'l.nombre',
-                'l.tipo'
+                'l.tipo',
+                'l.slug'
             )
             ->where('l.id','=',$this->id)
             ->first()

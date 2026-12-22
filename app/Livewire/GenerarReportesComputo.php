@@ -38,7 +38,8 @@ class GenerarReportesComputo extends Component
                 'l.id',
                 'l.nombre',
                 'l.tipo',
-                'l.cantidad_computadoras'
+                'l.cantidad_computadoras',
+                'l.slug'
             )
             ->where('l.id','=',$id)
             ->first()

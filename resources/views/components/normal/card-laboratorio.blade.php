@@ -2,7 +2,7 @@
 <div id="contenedor-tarjetas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-8 max-w-8xl mx-auto max-h-[calc(100dvh-220px)] overflow-y-auto no-scrollbar">
     @foreach ($laboratorios as $laboratorio)
         @php
-            $urlLaboratorio = $laboratorio->tipo === 'computo' ? url('/usuario/laboratorios/' . $laboratorio->id . '-laboratorio-computo') : url('/usuario/laboratorios/' . $laboratorio->id . '-laboratorio-prestamos');
+            $urlLaboratorio = $laboratorio->tipo === 'computo' ? url("/usuario/laboratorios/{$laboratorio->slug}/laboratorio-computo") : url("/usuario/laboratorios/{$laboratorio->slug}/laboratorio-prestamos");
         @endphp
 
         <a href="{{ $urlLaboratorio }}" class="flex flex-col gap-2 cursor-pointer">

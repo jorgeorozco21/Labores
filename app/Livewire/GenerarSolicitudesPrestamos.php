@@ -37,7 +37,8 @@ class GenerarSolicitudesPrestamos extends Component
             ->select(
                 'l.id',
                 'l.nombre',
-                'l.tipo'
+                'l.tipo',
+                'l.slug'
             )
             ->where('l.id','=',$id)
             ->first()

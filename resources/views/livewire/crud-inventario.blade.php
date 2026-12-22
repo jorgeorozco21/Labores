@@ -59,12 +59,12 @@
                         @include('admin.boton-eliminar')
                     @endif
 
-                    <a href="{{ url('/admin/informes/laboratorios/'.$laboratorio->id.'-laboratorio-normal') }}"
+                    <a href="{{ url("/admin/informes/laboratorios/{$laboratorio->slug}/normal") }}"
                         class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white bg-[#7B1FA3] hover:bg-[#6A1B8E] active:scale-95 transition-colors">Materiales</a>
-                    <a href="{{ url('/admin/informes-reportes/laboratorios/'.$laboratorio->id.'-laboratorio-normal') }}"
+                    <a href="{{ url("/admin/informes/laboratorios/{$laboratorio->slug}/normal/reportes") }}"
                         class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white bg-[#7B1FA3] hover:bg-[#6A1B8E] active:scale-95 transition-colors">Reportes</a>
                     @if ($laboratorio->tipo == 'mixto')
-                        <a href="{{ url('/admin/informes/laboratorios/'.$laboratorio->id.'-laboratorio-computo/computadoras') }}" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white bg-[#7B1FA3] hover:bg-[#6A1B8E] active:scale-95 transition-colors">Computadoras</a>
+                        <a href="{{ url("/admin/informes/laboratorios/{$laboratorio->slug}/computadoras") }}" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-white bg-[#7B1FA3] hover:bg-[#6A1B8E] active:scale-95 transition-colors">Computadoras</a>
                     @endif
                 @else
                     @if (in_array('exportar', $accesos[$index]['permisos']))

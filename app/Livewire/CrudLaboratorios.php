@@ -12,6 +12,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\InformacionLaboratoriosExport;
 use App\Exports\ArchivoLaboratoriosExport;
 use App\Models\Laboratorio;
+use Illuminate\Support\Str;
 
 use App\Livewire\Traits\HasBorradoMasivo;
 
@@ -141,13 +142,21 @@ class CrudLaboratorios extends Component
 
         $esNuevo = empty($this->idLaboratorio);
 
+        $slugActual = null;
+        if (! $esNuevo){
+            $slugActual = Laboratorio::whereKey($this->idLaboratorio)->value('slug');
+        }
+
+        $slug = $slugActual ?: $this->generarSlugUnico($this->nombreLaboratorio);
+
         $laboratorio = Laboratorio::updateOrCreate(
             ['id' => $this->idLaboratorio],
             [
                 'nombre' => $this->nombreLaboratorio,
                 'tipo' => $this->tipoLaboratorio,
                 'cantidad_computadoras' => $this->tipoLaboratorio == "prestamos" ? null : $this->cantidadComputadoras,
-                'id_institucion' => session('id_institucion')
+                'id_institucion' => session('id_institucion'),
+                'slug' => $slug
             ]
         );
 
@@ -253,6 +262,7 @@ class CrudLaboratorios extends Component
         $errores = [];
         $index = 2;
         $datosValidados = [];
+        $slugsUsados = [];
         
         foreach ($datos as $fila){
             $info = $fila->toArray();
@@ -293,6 +303,8 @@ class CrudLaboratorios extends Component
             }else{
                 $info['cantidad_computadoras'] = is_null($info['cantidad_computadoras']) ? null : (int)$info['cantidad_computadoras'];
                 $info['id_institucion'] = session('id_institucion');
+                $info['slug'] = $this->generarSlugUnicoExcel($info['nombre'], $slugsUsados);
+                $slugsUsados[] = $info['slug'];
                 $datosValidados[] = $info;
             }
 
@@ -307,25 +319,29 @@ class CrudLaboratorios extends Component
         }
 
         // Inserción de laboratorios y computadoras
-        foreach ($datosValidados as $laboratorio){
-            $nuevoLaboratorio = Laboratorio::create($laboratorio);
+        DB::transaction(function () use ($datosValidados){
+            foreach ($datosValidados as $laboratorio){
+                $nuevoLaboratorio = Laboratorio::create($laboratorio);
 
-            if ($nuevoLaboratorio->tipo == 'computo' || $nuevoLaboratorio->tipo == 'mixto'){
-                $computadorasParaInsertar = [];
+                if ($nuevoLaboratorio->tipo == 'computo' || $nuevoLaboratorio->tipo == 'mixto'){
+                    $computadorasParaInsertar = [];
 
-                for ($i=1;$i<=$nuevoLaboratorio->cantidad_computadoras;$i++){
-                    $computadorasParaInsertar[] = [
-                        'numero_computadora' => "$i",
-                        'estado' => 'activo',
-                        'id_laboratorio' => $nuevoLaboratorio->id, 
-                        'created_at' => now(),
-                        'updated_at' => now()
-                    ];
+                    for ($i=1;$i<=$nuevoLaboratorio->cantidad_computadoras;$i++){
+                        $computadorasParaInsertar[] = [
+                            'numero_computadora' => "$i",
+                            'estado' => 'activo',
+                            'id_laboratorio' => $nuevoLaboratorio->id,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+                    }
+
+                    if (!empty($computadorasParaInsertar)){
+                        DB::table('computadoras')->insert($computadorasParaInsertar);
+                    }
                 }
-                
-                DB::table('computadoras')->insert($computadorasParaInsertar);
             }
-        }
+        });
 
         // Limpiar el campo del archivo y notificar éxito
         $this->reset('archivo');
@@ -382,5 +398,27 @@ class CrudLaboratorios extends Component
     // Descarga archivo de carga masiva
     public function archivoCarga(){
         return Excel::download(new ArchivoLaboratoriosExport, 'laboratorios.xlsx');
+    }
+
+    private function generarSlugUnico(string $nombre): string
+    {
+        $base = Str::slug($nombre) ?: 'laboratorio';
+
+        do{
+            $slug = "{$base}-".Str::lower(Str::random(5));
+        }while (Laboratorio::where('slug', $slug)->exists());
+
+        return $slug;
+    }
+
+    private function generarSlugUnicoExcel(string $nombre, array $slugsEnLote): string
+    {
+        $base = Str::slug($nombre) ?: 'laboratorio';
+
+        do{
+            $slug = "{$base}-" . Str::lower(Str::random(5));
+        }while(in_array($slug, $slugsEnLote, true) || Laboratorio::where('slug', $slug)->exists());
+
+        return $slug;
     }
 }

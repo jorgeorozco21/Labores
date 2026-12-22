@@ -4,9 +4,9 @@
         @foreach ($laboratorios as $laboratorio)
             @php
                 $url = match($laboratorio->tipo) {
-                    'prestamos' => url('/admin/informes/laboratorios/'.$laboratorio->id.'-laboratorio-normal'),
-                    'mixto' => url('/admin/informes/laboratorios/'.$laboratorio->id.'-laboratorio-normal'),
-                    'computo' => url('/admin/informes/laboratorios/'.$laboratorio->id.'-laboratorio-computo/computadoras'),
+                    'prestamos' => url("/admin/informes/laboratorios/{$laboratorio->slug}/normal"),
+                    'mixto' => url("/admin/informes/laboratorios/{$laboratorio->slug}/normal"),
+                    'computo' => url("/admin/informes/laboratorios/{$laboratorio->slug}/computadoras"),
                     default => '#'
                 };
             @endphp

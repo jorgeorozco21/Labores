@@ -4,6 +4,7 @@ use App\Http\Controllers\AnalisisDatosController;
 use App\Http\Controllers\InstitucionesController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\LogOutController;
+use App\Models\Laboratorio;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -195,28 +196,32 @@ Route::middleware('check.login')->group(function (){
             return view('Admin.Informes.laboratorios');
         });
 
-        Route::get('/admin/informes/laboratorios/inventario/{id}-laboratorio-normal', function($id){
-            return view('Admin.Informes.inventarios', compact('id'));
-        })->name('admin.inventario');
-
-        Route::get('/admin/informes/laboratorios/{id}-laboratorio-computo/computadoras', function($id){
-            return view('Admin.Informes.informacion_computadoras', compact('id'));
+        Route::get('/admin/informes/laboratorios/inventario/{laboratorio:slug}/normal', function (Laboratorio $laboratorio){
+            return view('Admin.Informes.inventarios', [
+                'id' => $laboratorio->id,
+            ]);
         });
 
-        Route::get('/admin/informes/laboratorios/{id}-laboratorio-normal', function($id){
-            return view('Admin.Informes.inventarios', compact('id'));
+        Route::get('/admin/informes/laboratorios/{laboratorio:slug}/computadoras', function (Laboratorio $laboratorio){
+            return view('Admin.Informes.informacion_computadoras', [
+                'id' => $laboratorio->id,
+            ]);
         });
 
-        Route::get('/admin/informes/laboratorios/{id}-laboratorio-normal', function($id){
-            return view('Admin.Informes.informacion_materiales', compact('id'));
+        Route::get('/admin/informes/laboratorios/{laboratorio:slug}/normal', function (Laboratorio $laboratorio){
+            return view('Admin.Informes.informacion_materiales', [
+                'id' => $laboratorio->id,
+            ]);
         });
 
-        Route::get('/admin/informes-reportes/laboratorios/{id}-laboratorio-normal', function($id){
-            return view('Admin.Informes.reportes_materiales', compact('id'));
+        Route::get('/admin/informes/laboratorios/{laboratorio:slug}/normal/reportes', function (Laboratorio $laboratorio){
+            return view('Admin.Informes.reportes_materiales', [
+                'id' => $laboratorio->id,
+            ]);
         });
 
         Route::get('/admin/analisis-datos', function (){
-            return view('Admin.Analisis_Datos.indexAnalisis', compact('admin'));
+            return view('Admin.Analisis_Datos.indexAnalisis');
         });
         
         Route::get('/admin/configuracion-avanzada', function (){
@@ -227,17 +232,17 @@ Route::middleware('check.login')->group(function (){
             return view('Normal.laboratorios');
         })->name('laboratorios');
         
-        Route::get('/usuario/laboratorios/{id}-laboratorio-prestamos', function($id){
-            return view('Normal.materiales', ['id' => $id]);
+        Route::get('/usuario/laboratorios/{laboratorio:slug}/laboratorio-prestamos', function(Laboratorio $laboratorio){
+            return view('Normal.materiales', ['id' => $laboratorio->id]);
         })->name('materiales');
         
-        Route::get('/usuario/laboratorios/{id}-solicitudes', function($id){    
-            return view('Normal.solicitudes', ['id' => $id]);
+        Route::get('/usuario/laboratorios/{laboratorio:slug}/solicitudes', function(Laboratorio $laboratorio){    
+            return view('Normal.solicitudes', ['id' => $laboratorio->id]);
         })->name('solicitudes');
         
-        Route::get('/usuario/laboratorios/{id}-laboratorio-computo', function($id){
+        Route::get('/usuario/laboratorios/{laboratorio:slug}/laboratorio-computo', function(Laboratorio $laboratorio){
             return view('Normal.solicitudes-computo', [
-                'id' => $id
+                'id' => $laboratorio->id
             ]);
         })->name('solicitudes-computo');
 

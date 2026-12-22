@@ -30,7 +30,8 @@ class LaboratoriosInformes extends Component
             ->select(
                 'l.id',
                 'l.nombre',
-                'l.tipo'
+                'l.tipo',
+                'l.slug'
             )
             ->where('l.id_institucion','=',session('id_institucion'))
             ->when($this->buscador, function($query) {
