@@ -83,7 +83,6 @@ class AnalisisDatos extends Component
             'estados-computadoras' => $this->estadosComputadoras($id),
             'distribucion-materiales' => $this->distribucionMateriales($id),
             'materiales-mas-reportes' => $this->materialesConMasReportes($id, $limite),
-            'distribucion-tipos-usuario' => $this->distribucionTiposUsuario(),
             'distribucion-tipos-laboratorios' => $this->distribucionTiposLaboratorios(),
             'distribucion-equipos-computo' => $this->cantidadEquiposComputo($limite),
             'laboratorios-mas-menos-solicitudes' => $this->laboratoriosPrestamosMasMenosSolicitudes($limite),

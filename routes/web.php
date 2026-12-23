@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AnalisisDatosController;
 use App\Http\Controllers\InstitucionesController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\LogOutController;

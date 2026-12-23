@@ -56,4 +56,16 @@
             <div id="grafica-dona" style="min-height: 350px; width: 100%;" class="hidden bg-white p-5 rounded-[20px] border border-gray-100 shadow-sm hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 h-full w-full mx-auto"></div>
         </div>
     </div>
+
+    @script
+    <script>
+        Livewire.on('graficas-actualizadas', (payload) => {
+            const raw = Array.isArray(payload) ? payload[0] : payload;
+            const datos = raw?.datos ?? raw;
+            if (typeof window.renderizarAnalisisDatos === 'function') {
+                window.renderizarAnalisisDatos(datos);
+            }
+        });
+    </script>
+    @endscript
 </div>

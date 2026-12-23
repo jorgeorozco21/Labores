@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-CjO2LoNf.css",
+    "file": "assets/app-CsYO0uGw.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -8,22 +8,10 @@
       "app.css"
     ]
   },
-  "resources/js/Admin/alertas.js": {
-    "file": "assets/alertas-DNcpJtg9.js",
-    "name": "alertas",
-    "src": "resources/js/Admin/alertas.js",
-    "isEntry": true
-  },
   "resources/js/Admin/analisis_de_datos.js": {
-    "file": "assets/analisis_de_datos-D3CXgiPJ.js",
+    "file": "assets/analisis_de_datos-D1u9FGQh.js",
     "name": "analisis_de_datos",
     "src": "resources/js/Admin/analisis_de_datos.js",
-    "isEntry": true
-  },
-  "resources/js/Admin/borrado_masivo.js": {
-    "file": "assets/borrado_masivo-Bka9kyio.js",
-    "name": "borrado_masivo",
-    "src": "resources/js/Admin/borrado_masivo.js",
     "isEntry": true
   },
   "resources/js/Admin/boton_modales.js": {
@@ -32,109 +20,40 @@
     "src": "resources/js/Admin/boton_modales.js",
     "isEntry": true
   },
-  "resources/js/Admin/buscador_usuarios.js": {
-    "file": "assets/buscador_usuarios-B_ZFWKUZ.js",
-    "name": "buscador_usuarios",
-    "src": "resources/js/Admin/buscador_usuarios.js",
-    "isEntry": true,
-    "imports": [
-      "resources/js/Admin/borrado_masivo.js"
-    ]
-  },
-  "resources/js/Admin/crud_usuarios.js": {
-    "file": "assets/crud_usuarios-DFaTjXV-.js",
-    "name": "crud_usuarios",
-    "src": "resources/js/Admin/crud_usuarios.js",
-    "isEntry": true
-  },
   "resources/js/Admin/modal.js": {
     "file": "assets/modal-C5xykMjz.js",
     "name": "modal",
     "src": "resources/js/Admin/modal.js",
     "isEntry": true
   },
-  "resources/js/Encargado/reportes_materiales.js": {
-    "file": "assets/reportes_materiales-BbJgR8vK.js",
-    "name": "reportes_materiales",
-    "src": "resources/js/Encargado/reportes_materiales.js",
+  "resources/js/Admin_Labores/buscador_instituciones.js": {
+    "file": "assets/buscador_instituciones-w41uk5LA.js",
+    "name": "buscador_instituciones",
+    "src": "resources/js/Admin_Labores/buscador_instituciones.js",
     "isEntry": true
   },
-  "resources/js/Encargado/solicitudes_aceptadas.js": {
-    "file": "assets/solicitudes_aceptadas-3hCQG1km.js",
-    "name": "solicitudes_aceptadas",
-    "src": "resources/js/Encargado/solicitudes_aceptadas.js",
+  "resources/js/Admin_Labores/buscador_usuarios.js": {
+    "file": "assets/buscador_usuarios-BSRpmyfU.js",
+    "name": "buscador_usuarios",
+    "src": "resources/js/Admin_Labores/buscador_usuarios.js",
     "isEntry": true
   },
-  "resources/js/Encargado/solicitudes_aceptadas_computo.js": {
-    "file": "assets/solicitudes_aceptadas_computo-D6pAS8zd.js",
-    "name": "solicitudes_aceptadas_computo",
-    "src": "resources/js/Encargado/solicitudes_aceptadas_computo.js",
+  "resources/js/Admin_Labores/crud_instituciones.js": {
+    "file": "assets/crud_instituciones-WI4HwQwr.js",
+    "name": "crud_instituciones",
+    "src": "resources/js/Admin_Labores/crud_instituciones.js",
     "isEntry": true
   },
-  "resources/js/Encargado/solicitudes_pendientes.js": {
-    "file": "assets/solicitudes_pendientes-DSfGBCdV.js",
-    "name": "solicitudes_pendientes",
-    "src": "resources/js/Encargado/solicitudes_pendientes.js",
+  "resources/js/Admin_Labores/crud_usuarios.js": {
+    "file": "assets/crud_usuarios-C-FnfjBA.js",
+    "name": "crud_usuarios",
+    "src": "resources/js/Admin_Labores/crud_usuarios.js",
     "isEntry": true
   },
-  "resources/js/Encargado/solicitudes_pendientes_computo.js": {
-    "file": "assets/solicitudes_pendientes_computo-D4NefUWJ.js",
-    "name": "solicitudes_pendientes_computo",
-    "src": "resources/js/Encargado/solicitudes_pendientes_computo.js",
-    "isEntry": true
-  },
-  "resources/js/Mantenimiento/reportes_computo.js": {
-    "file": "assets/reportes_computo-BTIFtI3A.js",
-    "name": "reportes_computo",
-    "src": "resources/js/Mantenimiento/reportes_computo.js",
-    "isEntry": true
-  },
-  "resources/js/Mantenimiento/reportes_materiales.js": {
-    "file": "assets/reportes_materiales-CSkGjx6a.js",
-    "name": "reportes_materiales",
-    "src": "resources/js/Mantenimiento/reportes_materiales.js",
-    "isEntry": true
-  },
-  "resources/js/Normal/buscador_computadora.js": {
-    "file": "assets/buscador_computadora-BiaR--E9.js",
-    "name": "buscador_computadora",
-    "src": "resources/js/Normal/buscador_computadora.js",
-    "isEntry": true
-  },
-  "resources/js/Normal/buscador_materiales.js": {
-    "file": "assets/buscador_materiales-CuP23CSm.js",
-    "name": "buscador_materiales",
-    "src": "resources/js/Normal/buscador_materiales.js",
-    "isEntry": true
-  },
-  "resources/js/Normal/creacion_solicitudes.js": {
-    "file": "assets/creacion_solicitudes-K5YyMQQk.js",
-    "name": "creacion_solicitudes",
-    "src": "resources/js/Normal/creacion_solicitudes.js",
-    "isEntry": true,
-    "imports": [
-      "resources/js/Normal/buscador_materiales.js"
-    ]
-  },
-  "resources/js/Normal/creacion_solicitudes_computo.js": {
-    "file": "assets/creacion_solicitudes_computo--_f8dJba.js",
-    "name": "creacion_solicitudes_computo",
-    "src": "resources/js/Normal/creacion_solicitudes_computo.js",
-    "isEntry": true,
-    "imports": [
-      "resources/js/Normal/buscador_computadora.js"
-    ]
-  },
-  "resources/js/Normal/laboratorios_normal.js": {
-    "file": "assets/laboratorios_normal-z1kkQGIH.js",
-    "name": "laboratorios_normal",
-    "src": "resources/js/Normal/laboratorios_normal.js",
-    "isEntry": true
-  },
-  "resources/js/Normal/solicitudes.js": {
-    "file": "assets/solicitudes-DIwweuyx.js",
-    "name": "solicitudes",
-    "src": "resources/js/Normal/solicitudes.js",
+  "resources/js/Admin_Labores/modales.js": {
+    "file": "assets/modales-Cvycyo1M.js",
+    "name": "modales",
+    "src": "resources/js/Admin_Labores/modales.js",
     "isEntry": true
   },
   "resources/js/app.js": {
